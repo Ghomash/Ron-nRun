@@ -4,7 +4,7 @@ using UnityEngine;
 
 
 [CreateAssetMenu(fileName = "Missions", menuName = "FingerDriver/Mission", order = 0)]
-[SerializeField]
+[System.Serializable]
 public class MissionObject : ScriptableObject
 {
     [HideInInspector] public int passedMisstionIndex;
