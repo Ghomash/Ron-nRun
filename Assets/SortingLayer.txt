@@ -1,0 +1,8 @@
+car 10-20
+police
+road 0-9
+items
+
+some effects >100 
+mainmenu 1000
+dahsboad 900?

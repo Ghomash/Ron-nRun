@@ -1,0 +1,663 @@
+fileFormatVersion: 2
+guid: d2fd7340d9484254594ab08cf8181464
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6301737600175756218
+    second: flashLights_0
+  - first:
+      213: -5611396113723338258
+    second: flashLights_1
+  - first:
+      213: -2275589351671936960
+    second: flashLights_2
+  - first:
+      213: 6308695494604634097
+    second: flashLights_3
+  - first:
+      213: -2464040425222838016
+    second: flashLights_4
+  - first:
+      213: -3910685243963372614
+    second: flashLights_5
+  - first:
+      213: 7014454733994967263
+    second: flashLights_6
+  - first:
+      213: -219773180695178423
+    second: flashLights_7
+  - first:
+      213: 6999135465711638488
+    second: flashLights_8
+  - first:
+      213: -3402718087820083721
+    second: flashLights_9
+  - first:
+      213: 4982345238559135109
+    second: flashLights_10
+  - first:
+      213: -2798573034890897834
+    second: flashLights_11
+  - first:
+      213: -2915993990364263491
+    second: flashLights_12
+  - first:
+      213: -1328526864386275472
+    second: flashLights_13
+  - first:
+      213: 8922096791236888115
+    second: flashLights_14
+  - first:
+      213: 2877581125385077580
+    second: flashLights_15
+  - first:
+      213: -1568082264678754990
+    second: flashLights_16
+  - first:
+      213: 2183848003696428019
+    second: flashLights_17
+  - first:
+      213: -4506773643618114868
+    second: flashLights_18
+  - first:
+      213: -8154233775555373862
+    second: flashLights_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 1
+  swizzle: 50462976
+  cookieLightType: 1
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: flashLights_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 552
+        width: 84
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c78b36c116df75c4080552b97e609ce5
+      internalID: -6301737600175756218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_1
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 548
+        width: 96
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae2bdcfff04b242458ccfdff1ff85a56
+      internalID: -5611396113723338258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_2
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 540
+        width: 89
+        height: 108
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4ae8822b7e00b6a42b7a59f5bea6455e
+      internalID: -2275589351671936960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_3
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 548
+        width: 92
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea38a4f156626884e922b84a1d8ed0af
+      internalID: 6308695494604634097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_4
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 552
+        width: 92
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3567cb38bd3ccb8438a4413a0087b8d0
+      internalID: -2464040425222838016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_5
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 552
+        width: 92
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 620f0d0c3544b6745a38630142688c53
+      internalID: -3910685243963372614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_6
+      rect:
+        serializedVersion: 2
+        x: 620
+        y: 536
+        width: 60
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 174fb2ddaa1d9e54f8661ac6e0e0e8f2
+      internalID: 7014454733994967263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_7
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 332
+        width: 92
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f6cc8167fc90464db4b20661abb5359
+      internalID: -219773180695178423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_8
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 333
+        width: 92
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3078874ee5b9ba04d8ed0f4082838ce0
+      internalID: 6999135465711638488
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_9
+      rect:
+        serializedVersion: 2
+        x: 206
+        y: 332
+        width: 88
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4ce120ab5e35ab44d8511c898c60087d
+      internalID: -3402718087820083721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_10
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 324
+        width: 92
+        height: 108
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5c60c10605e6b054f9697650b75bd8f3
+      internalID: 4982345238559135109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_11
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 324
+        width: 96
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc081c4f2dabbd14e82721c15fc04855
+      internalID: -2798573034890897834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_12
+      rect:
+        serializedVersion: 2
+        x: 502
+        y: 328
+        width: 96
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eb2eb7d7f7bc9b0448f62d65437ebd1e
+      internalID: -2915993990364263491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_13
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 332
+        width: 100
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec37d89473f09b94d8501e5aefc334d4
+      internalID: -1328526864386275472
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_14
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 112
+        width: 94
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4374f756738b7c445b037dccc89c0a1c
+      internalID: 8922096791236888115
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_15
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 108
+        width: 94
+        height: 108
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c161cd8c8a788b244a70560573a4e8e1
+      internalID: 2877581125385077580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_16
+      rect:
+        serializedVersion: 2
+        x: 202
+        y: 120
+        width: 96
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5ee31342591956e48a37fced491e9c3f
+      internalID: -1568082264678754990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_17
+      rect:
+        serializedVersion: 2
+        x: 303
+        y: 108
+        width: 97
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 319725c207e13124892772670e8055aa
+      internalID: 2183848003696428019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_18
+      rect:
+        serializedVersion: 2
+        x: 407
+        y: 120
+        width: 86
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 806869878b17e2742ba766836afa003d
+      internalID: -4506773643618114868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flashLights_19
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 112
+        width: 60
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef298a1f18dd9c74a9c4be8d301afc9d
+      internalID: -8154233775555373862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 54bb332cbc23fa241a235154180cff49
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      flashLights_0: -6301737600175756218
+      flashLights_1: -5611396113723338258
+      flashLights_10: 4982345238559135109
+      flashLights_11: -2798573034890897834
+      flashLights_12: -2915993990364263491
+      flashLights_13: -1328526864386275472
+      flashLights_14: 8922096791236888115
+      flashLights_15: 2877581125385077580
+      flashLights_16: -1568082264678754990
+      flashLights_17: 2183848003696428019
+      flashLights_18: -4506773643618114868
+      flashLights_19: -8154233775555373862
+      flashLights_2: -2275589351671936960
+      flashLights_3: 6308695494604634097
+      flashLights_4: -2464040425222838016
+      flashLights_5: -3910685243963372614
+      flashLights_6: 7014454733994967263
+      flashLights_7: -219773180695178423
+      flashLights_8: 6999135465711638488
+      flashLights_9: -3402718087820083721
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

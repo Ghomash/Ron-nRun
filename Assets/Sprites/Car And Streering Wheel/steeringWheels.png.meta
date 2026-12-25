@@ -1,0 +1,689 @@
+fileFormatVersion: 2
+guid: 2b966833f837937499aacf6afa8934c4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7151495130948762136
+    second: steeringWheels_0
+  - first:
+      213: -5531750525373408668
+    second: steeringWheels_1
+  - first:
+      213: -3096322433412787940
+    second: steeringWheels_2
+  - first:
+      213: -2996484477209599897
+    second: steeringWheels_3
+  - first:
+      213: -8719341922429176324
+    second: steeringWheels_4
+  - first:
+      213: -3781489931863592574
+    second: steeringWheels_5
+  - first:
+      213: 4267986103134748680
+    second: steeringWheels_6
+  - first:
+      213: -7498116806838553061
+    second: steeringWheels_7
+  - first:
+      213: -7137625558218077417
+    second: steeringWheels_8
+  - first:
+      213: 3726032968379724324
+    second: steeringWheels_9
+  - first:
+      213: 8610674587362666966
+    second: steeringWheels_10
+  - first:
+      213: 1009606757404347556
+    second: steeringWheels_11
+  - first:
+      213: 7672925578923397074
+    second: steeringWheels_12
+  - first:
+      213: -5921635721245876074
+    second: steeringWheels_13
+  - first:
+      213: -4729769891429373313
+    second: steeringWheels_14
+  - first:
+      213: -3100191483403709851
+    second: steeringWheels_15
+  - first:
+      213: 605115655020821285
+    second: steeringWheels_16
+  - first:
+      213: 3043598802128899834
+    second: steeringWheels_17
+  - first:
+      213: -7224598407126691583
+    second: steeringWheels_18
+  - first:
+      213: -1503214346758224665
+    second: steeringWheels_19
+  - first:
+      213: 5609509345772384520
+    second: steeringWheels_20
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 1
+  swizzle: 50462976
+  cookieLightType: 1
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 1
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: steeringWheels_0
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 619
+        width: 197
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c78660b32f3d62642af3a1e758e7419e
+      internalID: -7151495130948762136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_1
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 622
+        width: 196
+        height: 180
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c705dad08de39e549bdbdf6fc41cbd72
+      internalID: -5531750525373408668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_2
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 619
+        width: 196
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 083c1c520872ff94e816d00a01b3bfe1
+      internalID: -3096322433412787940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_3
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 623
+        width: 196
+        height: 192
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3fd3dcc2d04e31d47a3de19dc1dd3819
+      internalID: -2996484477209599897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_4
+      rect:
+        serializedVersion: 2
+        x: 689
+        y: 619
+        width: 55
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e07be90c16bd894aa227d200e08292c
+      internalID: -8719341922429176324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_5
+      rect:
+        serializedVersion: 2
+        x: 823
+        y: 619
+        width: 197
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 493d24db7bebd8f4b9ab7dc1a766022b
+      internalID: -3781489931863592574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_6
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 414
+        width: 197
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 51200582f3b6c884fa5512ac9dffc517
+      internalID: 4267986103134748680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_7
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 414
+        width: 196
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 20ac51883ffb13444a0db9e407dc545c
+      internalID: -7498116806838553061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_8
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 414
+        width: 196
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f0d22ffe9d927c46a2f41a044eaedb7
+      internalID: -7137625558218077417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_9
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 414
+        width: 196
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6e106c796ba01e64698282fb2e6f8294
+      internalID: 3726032968379724324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_10
+      rect:
+        serializedVersion: 2
+        x: 823
+        y: 414
+        width: 197
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b18dbe509cce7324cb78839b55943ac0
+      internalID: 8610674587362666966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_11
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 209
+        width: 197
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8bd055daa6e00a4ea81ef0c37b90b7b
+      internalID: 1009606757404347556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_12
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 215
+        width: 196
+        height: 190
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6dec4f27325241548bb3f7fe98c770d8
+      internalID: 7672925578923397074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_13
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 220
+        width: 196
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6408d628ec6203d4e89e5d25d0c7eb49
+      internalID: -5921635721245876074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_14
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 209
+        width: 196
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c3a012064925cfe49bb5e9c3ce0ffda8
+      internalID: -4729769891429373313
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_15
+      rect:
+        serializedVersion: 2
+        x: 819
+        y: 205
+        width: 204
+        height: 204
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 588aec044b5853141a9a2e0d00e63abf
+      internalID: -3100191483403709851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_16
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 4
+        width: 197
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3da0f5fb41c291846a5b9a6e348a9298
+      internalID: 605115655020821285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_17
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 4
+        width: 196
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4638a04c85db0f24580b02ea6e2259c9
+      internalID: 3043598802128899834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_18
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 4
+        width: 196
+        height: 196
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 74d83d7e2b220974c85ba3abba276764
+      internalID: -7224598407126691583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_19
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 11
+        width: 183
+        height: 183
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe51de19a22e78342a7b0201e0b436af
+      internalID: -1503214346758224665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: steeringWheels_20
+      rect:
+        serializedVersion: 2
+        x: 823
+        y: 4
+        width: 198
+        height: 189
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7a1180977113d6b44bd5d614c4f05d15
+      internalID: 5609509345772384520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 2398efeea84f1fa46a13627b095b975d
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      steeringWheels_0: -7151495130948762136
+      steeringWheels_1: -5531750525373408668
+      steeringWheels_10: 8610674587362666966
+      steeringWheels_11: 1009606757404347556
+      steeringWheels_12: 7672925578923397074
+      steeringWheels_13: -5921635721245876074
+      steeringWheels_14: -4729769891429373313
+      steeringWheels_15: -3100191483403709851
+      steeringWheels_16: 605115655020821285
+      steeringWheels_17: 3043598802128899834
+      steeringWheels_18: -7224598407126691583
+      steeringWheels_19: -1503214346758224665
+      steeringWheels_2: -3096322433412787940
+      steeringWheels_20: 5609509345772384520
+      steeringWheels_3: -2996484477209599897
+      steeringWheels_4: -8719341922429176324
+      steeringWheels_5: -3781489931863592574
+      steeringWheels_6: 4267986103134748680
+      steeringWheels_7: -7498116806838553061
+      steeringWheels_8: -7137625558218077417
+      steeringWheels_9: 3726032968379724324
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
