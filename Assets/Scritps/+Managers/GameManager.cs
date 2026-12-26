@@ -258,9 +258,14 @@ public class GameManager : MonoBehaviour
         JuiceRuntime.CancelHitStop(false);
         SwitchGameState(GameState.ShowAd);
         Time.timeScale = 0;
-        //AdvertiseReward(true); ///* for test
-        //return;
-        if (AdvertiseManager.instance != null) AdvertiseManager.instance.Reques(false);
+        if (AdvertiseManager.instance != null)
+        {
+            AdvertiseManager.instance.RequestRewarded(AdPlacement.Revive, AdvertiseReward);
+        }
+        else
+        {
+            AdvertiseReward(false);
+        }
     }
 
     public void AdvertiseReward(bool rewarded)
@@ -270,7 +275,7 @@ public class GameManager : MonoBehaviour
 
         if (rewarded)
         {
-            money += 100;
+            AddMoney(100, true);
             SwitchGameState(GameState.Contnue);
 
             StartCoroutine(SwitchGameState(GameState.Play, 5));
@@ -281,6 +286,29 @@ public class GameManager : MonoBehaviour
             LoseGame();
         }
 
+    }
+
+    /// <summary>
+    /// Adds (or removes) coins from the persistent wallet and notifies listeners
+    /// (menu money label, garage, results and mission badges). Does not touch the
+    /// FirstPlay counter the way SaveData does.
+    /// </summary>
+    public static void AddMoney(int amount, bool save = true)
+    {
+        if (amount == 0) return;
+        int next = Mathf.Max(0, _money + amount);
+        if (next != _money)
+        {
+            money = next;
+        }
+        else
+        {
+            // Keep listeners in sync even when clamped at zero.
+            if (MenuManager.instance != null) MenuManager.instance.UpdateMoneyText();
+            OnMoneyChanged?.Invoke(_money);
+        }
+        PlayerPrefs.SetInt("Money", _money);
+        if (save) PlayerPrefs.Save();
     }
 
     public void LoseGame()

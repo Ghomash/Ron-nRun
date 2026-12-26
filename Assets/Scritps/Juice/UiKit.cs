@@ -141,6 +141,64 @@ public static class UiSprites
     }
 }
 
+/// <summary>
+/// Loads the game's own artwork (copied to Resources/UiArt) at runtime so the
+/// overlay can use the same icons, tiles and panels as the original game UI.
+/// Every lookup is null-safe: callers keep their procedural fallback when art
+/// is missing.
+/// </summary>
+public static class UiArt
+{
+    private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
+    private static readonly Dictionary<string, Sprite> SlicedCache = new Dictionary<string, Sprite>();
+    private static readonly HashSet<string> Missing = new HashSet<string>();
+
+    public static Sprite Get(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        Sprite sprite;
+        if (Cache.TryGetValue(name, out sprite)) return sprite;
+        if (Missing.Contains(name)) return null;
+        Texture2D tex = Resources.Load<Texture2D>("UiArt/" + name);
+        if (tex == null)
+        {
+            Missing.Add(name);
+            return null;
+        }
+        sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        sprite.name = name;
+        Cache[name] = sprite;
+        return sprite;
+    }
+
+    public static Sprite GetSliced(string name, float border)
+    {
+        return GetSliced(name, border, border);
+    }
+
+    /// <summary>9-sliced variant: corners keep their size, the middle stretches.</summary>
+    public static Sprite GetSliced(string name, float horizontal, float vertical)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        string key = name + "#" + horizontal + "#" + vertical;
+        Sprite sprite;
+        if (SlicedCache.TryGetValue(key, out sprite)) return sprite;
+        Texture2D tex = Resources.Load<Texture2D>("UiArt/" + name);
+        if (tex == null)
+        {
+            Missing.Add(name);
+            return null;
+        }
+        float hx = Mathf.Min(horizontal, tex.width * 0.45f);
+        float vy = Mathf.Min(vertical, tex.height * 0.45f);
+        sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+            new Vector4(hx, vy, hx, vy));
+        sprite.name = key;
+        SlicedCache[key] = sprite;
+        return sprite;
+    }
+}
+
 public static class UiFonts
 {
     private static TMP_FontAsset _display;

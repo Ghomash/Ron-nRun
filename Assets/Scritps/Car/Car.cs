@@ -96,6 +96,14 @@ public class Car : MonoBehaviour,IGameStateController
         collider2D = GetComponent<CapsuleCollider2D>();
         fallbackCollider = collider2D != null ? (Collider2D)collider2D : GetComponent<Collider2D>();
 
+        // Physics runs on the fixed timestep while rendering runs per frame.
+        // Interpolating the body removes the visible stepping/stutter on high
+        // refresh-rate displays and during slow-motion/hit-stop transitions.
+        if (rigidbody != null)
+        {
+            rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
+        }
+
         if (crashAudioSource != null) crashAudioSource.loop = false;
 
         GameManager.OnInitializeGameStateController(this);
@@ -148,10 +156,16 @@ public class Car : MonoBehaviour,IGameStateController
                 : (Vector2)transform.position;
             Vector2 dirc = vec - (Vector2)transform.position;
             float f = Mathf.Atan2(-dirc.x, dirc.y) * Mathf.Rad2Deg;
-            transform.eulerAngles = new Vector3(0, 0, Mathf.MoveTowardsAngle(transform.eulerAngles.z, f, carData.RotationMaxSpeed *Time.deltaTime * 500));// =new Vector3(0,0 ,Mathf.MoveTowards(transform.eulerAngles.z,f, carData.RotationMaxSpeed * Time.deltaTime));
+            if (rigidbody != null)
+            {
+                rigidbody.MoveRotation(Mathf.MoveTowardsAngle(rigidbody.rotation, f, carData.RotationMaxSpeed * Time.deltaTime * 500));
+                rigidbody.angularVelocity = 0;
+            }
+            else
+            {
+                transform.eulerAngles = new Vector3(0, 0, Mathf.MoveTowardsAngle(transform.eulerAngles.z, f, carData.RotationMaxSpeed * Time.deltaTime * 500));
+            }
             Debug.DrawLine(transform.position, vec, Color.white);
-
-            if (rigidbody != null) rigidbody.angularVelocity = 0;
             steeringWheelAngle = 0;
 
         }
@@ -165,11 +179,17 @@ public class Car : MonoBehaviour,IGameStateController
             if (isEngineOn)
                 Lose("OUT OF FUEL!", UiPalette.Amber, transform.position);
         }
-        //Shadow
+    }
+
+    private void LateUpdate()
+    {
+        // Follow the interpolated body pose after physics/rendering has settled
+        // so the shadow never lags a frame behind the car.
         if (shadowSpriteRenderer != null)
         {
-            shadowSpriteRenderer.transform.position = transform.position + shadowOffset;
-            shadowSpriteRenderer.transform.rotation = transform.rotation;
+            Transform shadow = shadowSpriteRenderer.transform;
+            shadow.position = transform.position + shadowOffset;
+            shadow.rotation = transform.rotation;
         }
     }
 
@@ -286,7 +306,9 @@ public class Car : MonoBehaviour,IGameStateController
         float dt = Time.fixedDeltaTime;
         float maxSpeedBase = Mathf.Max(0.01f, carData.MovementMaxSpeed);
 
-        rigidbody.MoveRotation(transform.rotation.eulerAngles.z +
+        // Use the physics body angle (not the interpolated visual transform)
+        // so interpolation never feeds back into the steering integration.
+        rigidbody.MoveRotation(rigidbody.rotation +
             steeringWheelAngle / steeringWheelMaxAngle * carData.RotationMaxSpeed *
             rigidbody.linearVelocity.magnitude / maxSpeedBase * dt);
 
@@ -440,7 +462,7 @@ public class Car : MonoBehaviour,IGameStateController
         }
         if (GameUi.instance != null)
         {
-            GameUi.instance.ShowPopup(message, popupColor, transform.position + Vector3.up * PopupHeight, 28f, 1.6f, true);
+            GameUi.instance.ShowPopup(message, popupColor, transform.position + Vector3.up * PopupHeight, 30f, 1.6f, true);
         }
         JuiceSettings.HapticHeavy();
         if (GameManager.instance != null) GameManager.instance.OpenWaitForLosePanel();
@@ -519,7 +541,7 @@ public class Car : MonoBehaviour,IGameStateController
             if (JuiceFx.instance != null) JuiceFx.instance.Impact(hitPoint, JuiceFx.Amber, 10, 0.9f);
             if (GameUi.instance != null)
             {
-                GameUi.instance.ShowPopup("RPM -20%", UiPalette.Amber, transform.position + Vector3.up * PopupHeight, 22f, 1.0f, true);
+                GameUi.instance.ShowPopup("RPM -20%", UiPalette.Amber, transform.position + Vector3.up * PopupHeight, 24f, 1.0f, true);
                 GameUi.instance.PulseDamage();
             }
             JuiceSettings.HapticLight();
