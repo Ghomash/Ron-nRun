@@ -13,15 +13,34 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] private Car[] carsPrefabs;
 
-    private static int _money=0;
-    public static int money { get { return _money; } private set { _money = value;MenuManager.instance.UpdateMoneyText(); } }
+    private static int _money = 0;
+    public static int money
+    {
+        get { return _money; }
+        private set
+        {
+            if (_money == value) return;
+            _money = value;
+            if (MenuManager.instance != null) MenuManager.instance.UpdateMoneyText();
+            OnMoneyChanged?.Invoke(_money);
+        }
+    }
+    public static event Action<int> OnMoneyChanged;
     public static GameState gameState { get; private set; } = GameState.Initialize;
     public static int selectedCarIndex { get; private set; } = 0;
     public static float levelStartTime { get; private set; } = -1;
 
     private void Awake()
     {
-        if (instance == null) instance = this; else Destroy(instance);
+        if (instance == null)
+        {
+            instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
 
         InitializeGame();
     }
@@ -41,10 +60,27 @@ public class GameManager : MonoBehaviour
             }
             PlayerPrefs.SetInt("FirstPlay", 0);
         }
-        selectedCarIndex = PlayerPrefs.GetInt("SelectedCarIndex", 0);
+
+        // Restore ownership: the first car is always free, every other car is
+        // unlocked through PlayerPrefs by BuyCar.
+        for (int i = 0; i < carsPrefabs.Length; i++)
+        {
+            if (carsPrefabs[i] == null) continue;
+            bool unlocked = i == 0 || PlayerPrefs.GetInt("CarUnlocked_" + i, 0) == 1;
+            carsPrefabs[i].SetCarData(unlocked);
+        }
+
+        int savedCar = PlayerPrefs.GetInt("SelectedCarIndex", 0);
+        if (carsPrefabs.Length == 0) savedCar = 0;
+        else
+        {
+            savedCar = Mathf.Clamp(savedCar, 0, carsPrefabs.Length - 1);
+            if (!carsPrefabs[savedCar].GetCarData().IsUnlock) savedCar = 0;
+        }
+        selectedCarIndex = savedCar;
         _money = PlayerPrefs.GetInt("Money", 1000);
 
-        if (Car.instance == null)
+        if (Car.instance == null && carsPrefabs.Length > 0)
             Instantiate(carsPrefabs[selectedCarIndex], Vector3.zero, Quaternion.identity);
 
         SwitchGameState(GameState.Menu);
@@ -73,28 +109,28 @@ public class GameManager : MonoBehaviour
         switch (gameState)
         {
             case GameState.Initialize:
-                OnInitialize(previousGameState);
+                OnInitialize?.Invoke(previousGameState);
                 break;
             case GameState.Menu:
-                OnMenu(GameState.Initialize);
+                OnMenu?.Invoke(GameState.Initialize);
                 break;
             case GameState.Play:
-                OnPlay(previousGameState);
+                OnPlay?.Invoke(previousGameState);
                 break;
             case GameState.WaitLose:
-                OnWaitForLose(previousGameState);
+                OnWaitForLose?.Invoke(previousGameState);
                 break;
             case GameState.Contnue:
-                OnContnue(previousGameState);
+                OnContnue?.Invoke(previousGameState);
                 break;
             case GameState.ShowAd:
-                OnShowAd(previousGameState);
+                OnShowAd?.Invoke(previousGameState);
                 break;
             case GameState.Finish:
-                OnFinish(previousGameState);
+                OnFinish?.Invoke(previousGameState);
                 break;
             case GameState.Restart:
-                OnRestart(previousGameState);
+                OnRestart?.Invoke(previousGameState);
                 break;
         }
     }
@@ -102,7 +138,7 @@ public class GameManager : MonoBehaviour
     private IEnumerator SwitchGameState(GameState gameState, float delay)
     {
         yield return new WaitForSecondsRealtime(delay);
-        Dashboard.instance.OnPlayAction(GameState.Contnue);
+        if (Dashboard.instance != null) Dashboard.instance.OnPlayAction(GameState.Contnue);
         yield return new WaitForSecondsRealtime(1); ///*
         SwitchGameState(GameState.Play);
     }
@@ -147,16 +183,27 @@ public class GameManager : MonoBehaviour
     #region CarSelections
     public void SetSelectCarIndex(int carIndex)
     {
-        Vector2 vec = Car.instance.GetComponent<Rigidbody2D>().linearVelocity;
-        var newCar = Instantiate(carsPrefabs[carIndex], Car.instance.transform.position, Car.instance.transform.rotation, null);
-        newCar.GetComponent<Rigidbody2D>().linearVelocity = vec;
+        if (carIndex < 0 || carIndex >= carsPrefabs.Length) return;
+        if (carsPrefabs[carIndex] == null) return;
+        if (Car.instance == null) return;
+
+        Car oldCar = Car.instance;
+        Rigidbody2D oldBody = oldCar.GetComponent<Rigidbody2D>();
+        Vector2 vec = oldBody != null ? oldBody.linearVelocity : Vector2.zero;
+        Vector3 position = oldCar.transform.position;
+        Quaternion rotation = oldCar.transform.rotation;
+
+        var newCar = Instantiate(carsPrefabs[carIndex], position, rotation, null);
+        Rigidbody2D newBody = newCar != null ? newCar.GetComponent<Rigidbody2D>() : null;
+        if (newBody != null) newBody.linearVelocity = vec;
 
         selectedCarIndex = carIndex;
+        PlayerPrefs.SetInt("SelectedCarIndex", selectedCarIndex);
     }
 
     public CarData GetCarData(int carIndex)
     {
-        if (carIndex >= 0 && carIndex < carsPrefabs.Length)
+        if (carsPrefabs != null && carIndex >= 0 && carIndex < carsPrefabs.Length && carsPrefabs[carIndex] != null)
         {
             return carsPrefabs[carIndex].GetCarData();
         }
@@ -165,6 +212,18 @@ public class GameManager : MonoBehaviour
 
     public bool BuyCar(int carIndex)
     {
+        if (carsPrefabs == null || carIndex < 0 || carIndex >= carsPrefabs.Length || carsPrefabs[carIndex] == null)
+            return false;
+
+        CarData data = carsPrefabs[carIndex].GetCarData();
+        if (data == null) return false;
+        if (data.IsUnlock)
+        {
+            SetSelectCarIndex(carIndex);
+            SaveData();
+            return true;
+        }
+
         /// check can buy
         int price = carsPrefabs[carIndex].GetCarPrice();
         if (money >= price)
@@ -172,7 +231,9 @@ public class GameManager : MonoBehaviour
             money -= price;
 
             carsPrefabs[carIndex].SetCarData(true);
+            PlayerPrefs.SetInt("CarUnlocked_" + carIndex, 1);
             SetSelectCarIndex(carIndex);
+            SaveData();
             return true;
         }
         else
@@ -186,6 +247,7 @@ public class GameManager : MonoBehaviour
     #region WaitForLose
     public void OpenWaitForLosePanel() //call from car when hit road
     {
+        JuiceRuntime.CancelHitStop(false);
         Time.timeScale = .2f;
         SwitchGameState(GameState.WaitLose);
        
@@ -193,15 +255,17 @@ public class GameManager : MonoBehaviour
 
     public void ShowAdvertise()
     {
+        JuiceRuntime.CancelHitStop(false);
         SwitchGameState(GameState.ShowAd);
         Time.timeScale = 0;
         //AdvertiseReward(true); ///* for test
         //return;
-        AdvertiseManager.instance.Reques(false);
+        if (AdvertiseManager.instance != null) AdvertiseManager.instance.Reques(false);
     }
 
     public void AdvertiseReward(bool rewarded)
     {
+        JuiceRuntime.CancelHitStop(false);
         Time.timeScale = 1;
 
         if (rewarded)
@@ -214,8 +278,6 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            SwitchGameState(GameState.Finish);
-
             LoseGame();
         }
 
@@ -223,9 +285,9 @@ public class GameManager : MonoBehaviour
 
     public void LoseGame()
     {
-        print("Lose");
+        JuiceRuntime.CancelHitStop(false);
         Time.timeScale = 1f;
-        SwitchGameState(GameState.Finish);
+        if (GameManager.gameState != GameState.Finish) SwitchGameState(GameState.Finish);
         OnClearGameStateController();
         //Car.instance.Lose();
     }
@@ -240,8 +302,12 @@ public class GameManager : MonoBehaviour
         }
         else
         {
+            JuiceRuntime.CancelHitStop(false);
+            GameUi.ResetForReload();
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
             SaveData();
-            Application.LoadLevel(0);
+            SceneManager.LoadScene(0);
         }
     }
 
@@ -263,9 +329,10 @@ public class GameManager : MonoBehaviour
 
     private void SaveData()
     {
-        PlayerPrefs.SetInt("FirstPlay", PlayerPrefs.GetInt("FirstPlay") + 1);
+        PlayerPrefs.SetInt("FirstPlay", PlayerPrefs.GetInt("FirstPlay", 0) + 1);
         PlayerPrefs.SetInt("Money", _money);
         PlayerPrefs.SetInt("SelectedCarIndex", selectedCarIndex);
+        PlayerPrefs.Save();
     }
 
     private void OnApplicationQuit()

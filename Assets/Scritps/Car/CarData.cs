@@ -56,7 +56,7 @@ public class CarData
     public bool IsUnlock { get => isUnlock; set => isUnlock = value; }
     public int PriceCoin => priceCoin;
     public int PriceGem => priceGem;
-    public int PriceVideo => PriceVideo;
+    public int PriceVideo => priceVideo;
     public Sprite CarSprite  => carSprite;
     public Sprite SteeringWheelSprite => steeringWheelSprite;
     public float Mass  => mass;

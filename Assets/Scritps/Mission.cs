@@ -40,14 +40,13 @@ public class Mission
     {
         return MemberwiseClone() as Mission;
     }
-    public string ToString()
+    public override string ToString()
     {
 
         switch (_missionType)
         {
             case MissionType.Distance:
                 return ((_timesCount>0)?_timesCount+" times,":"")+((_roandCount>0)?_roandCount+" round":"")+"to move "+_value+"m";
-                break;
             case MissionType.Fule:
                 break;
             case MissionType.Coin:

@@ -1,212 +1,299 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 // using Cinemachine;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
-public class CameraManager : MonoBehaviour , IGameStateController
+
+/// <summary>
+/// Follows the car with smoothed zoom, speed look-ahead and additive camera
+/// shake/kick impulses. All follow motion runs in LateUpdate so the camera
+/// always reads the final car pose for the frame.
+/// </summary>
+public class CameraManager : MonoBehaviour, IGameStateController
 {
     public static CameraManager instance { get; private set; }
     public static Camera mainCamera;
-    // private CinemachineBrain cinemachineBrain;
-    // [SerializeField] private Cinemachine.CinemachineVirtualCamera[] virtualCameras;
+
+    // --- Tuning constants -------------------------------------------------
+    private const float MenuOrthoBase = 5f;
+    private const float MenuOrthoNoise = 1f;
+    private const float MenuOrthoSmoothRate = 2.4f;
+    private const float PlayOrthoRpmLow = 7.0f;
+    private const float PlayOrthoRpmHigh = 8.7f;
+    private const float PlayOrthoDriftBonus = 0.3f;
+    private const float PlayOrthoBoostBonus = 0.42f;
+    private const float PlayOrthoMin = 6.2f;
+    private const float PlayOrthoMax = 9.9f;
+    private const float OrthoSmoothRate = 3.4f;
+    private const float ZoomKickMin = 5.6f;
+    private const float ZoomKickMax = 10.6f;
+
+    private const float FollowSmoothRate = 8f;
+    private const float LookAheadFactor = 0.28f;
+    private const float LookAheadMax = 2.4f;
+    private const float LookAheadSmoothRate = 4.5f;
+    private const float TeleportSnapDistance = 6f;
+    private const float CameraZ = -10f;
+
+    private const float MaxShakeOffset = 0.42f;
+    private const float MaxShakeRoll = 1.7f;
+    private const float TraumaDecayPerSecond = 1.35f;
+    private const float ShakeTimeRate = 26f;
+    private const float KickDecayRate = 6.5f;
+    private const float MaxKickOffset = 2.5f;
+    private const float MaxKickRoll = 8f;
+    private const float MaxKickZoom = 1.6f;
+    private const float MaxUnscaledStep = 0.05f;
+
+    // --- Inspector / existing API ----------------------------------------
     private int selectedCameraIndex = 0;
     private float backgorundColorOffset;
     public float cameraMoveSpeed = 12f;
     [SerializeField] private Transform PoliceSiren;
+
+    // --- Runtime state ----------------------------------------------------
+    private Vector3 _basePosition;
+    private Quaternion _baseRotation = Quaternion.identity;
+    private float _orthoSize = MenuOrthoBase;
+    private Vector2 _lookAhead;
+    private bool _initialized;
+
+    private float _trauma;
+    private float _kickRoll;
+    private float _kickZoom;
+    private Vector2 _kickOffset;
+    private float _shakeTime;
+
     private void Awake()
     {
-        if (instance == null) instance = this; else Destroy(this);
+        if (instance == null) instance = this;
+        else
+        {
+            Destroy(this);
+            return;
+        }
 
         mainCamera = GetComponent<Camera>();
-        // cinemachineBrain = GetComponent<CinemachineBrain>();
+        _baseRotation = transform.rotation;
+        _basePosition = transform.position;
+        _basePosition.z = CameraZ;
+        if (mainCamera != null) _orthoSize = mainCamera.orthographicSize;
 
         GameManager.OnInitializeGameStateController(this);
-
     }
+
     private void Start()
     {
-        //this.enabled = false;
-
-        // for (int i = 0; i < virtualCameras.Length; i++)
-        // {
-        //     virtualCameras[i].enabled = true;
-        //     virtualCameras[i].Priority = 0;
-
-        //     virtualCameras[i].Follow = Car.instance.transform;
-        //     virtualCameras[i].LookAt = Car.instance.transform;
-
-        // }
-        // virtualCameras[selectedCameraIndex].Priority = 1;
-
-        // virtualCameras[selectedCameraIndex].m_Lens.FieldOfView = 60;
-
-        backgorundColorOffset = Random.Range(0, 1f);
-
+        backgorundColorOffset = Random.Range(0f, 1f);
+        if (mainCamera == null) mainCamera = GetComponent<Camera>();
+        _baseRotation = transform.rotation;
+        ResetSmoothing(true);
     }
-    private void FixedUpdate()
+
+    private void LateUpdate()
     {
-        if(GameManager.gameState == GameState.Menu)
+        if (mainCamera == null) return;
+        if (GameUi.IsPaused) return;
+        if (Car.instance == null) return;
+
+        if (!_initialized)
         {
-            mainCamera.orthographicSize = 5 + Mathf.PerlinNoise(Time.time, Time.time);
-            //mainCamera.transform.position = (Vector3)Vector2.SmoothDamp(mainCamera.transform.position, Car.instance.transform.position,ref vector, cameraMoveSpeed * Time.deltaTime) - Vector3.forward * 10;
-            mainCamera.transform.position = (Vector3)Vector2.MoveTowards(mainCamera.transform.position, Car.instance.transform.position, cameraMoveSpeed * .5f * Time.deltaTime) - Vector3.forward * 10;
+            ResetSmoothing(true);
+            _orthoSize = mainCamera.orthographicSize;
+        }
+
+        float udt = Mathf.Min(Time.unscaledDeltaTime, MaxUnscaledStep);
+        float dt = Mathf.Min(Time.deltaTime, MaxUnscaledStep);
+
+        Car car = Car.instance;
+        Vector2 carPosition = car.transform.position;
+
+        // Teleport / respawn guard: never let the camera sweep across the map.
+        Vector2 baseXy = _basePosition;
+        if (Vector2.Distance(baseXy, carPosition) > TeleportSnapDistance)
+        {
+            _basePosition = new Vector3(carPosition.x, carPosition.y, CameraZ);
+            _lookAhead = Vector2.zero;
+            baseXy = carPosition;
+        }
+
+        if (GameManager.gameState == GameState.Menu)
+        {
+            float targetOrtho = MenuOrthoBase + Mathf.PerlinNoise(Time.time, Time.time) * MenuOrthoNoise;
+            _orthoSize = Mathf.Lerp(_orthoSize, targetOrtho, 1f - Mathf.Exp(-MenuOrthoSmoothRate * udt));
+
+            Vector2 next = Vector2.MoveTowards(baseXy, carPosition, cameraMoveSpeed * 0.5f * udt);
+            _basePosition = new Vector3(next.x, next.y, CameraZ);
+            _lookAhead = Vector2.Lerp(_lookAhead, Vector2.zero, 1f - Mathf.Exp(-LookAheadSmoothRate * udt));
         }
         else
         {
-            mainCamera.orthographicSize = Mathf.SmoothStep(mainCamera.orthographicSize, 5 + Car.instance.rpm * 15f, 10f * Time.deltaTime);
-            mainCamera.transform.position = (Vector3)Vector2.MoveTowards(mainCamera.transform.position, Car.instance.transform.position, cameraMoveSpeed * Time.deltaTime) - Vector3.forward * 10;
+            CarData data = car.GetCarData();
+            float maxRpm = data != null ? Mathf.Max(0.01f, data.MaxRpm) : 1f;
+            float rpm01 = Mathf.Clamp01(car.rpm / maxRpm);
+            float targetOrtho = Mathf.Lerp(PlayOrthoRpmLow, PlayOrthoRpmHigh, rpm01);
+            if (car.drifting) targetOrtho += PlayOrthoDriftBonus;
+            if (car.boosting) targetOrtho += PlayOrthoBoostBonus;
+            targetOrtho = Mathf.Clamp(targetOrtho, PlayOrthoMin, PlayOrthoMax);
+            _orthoSize = Mathf.Lerp(_orthoSize, targetOrtho, 1f - Mathf.Exp(-OrthoSmoothRate * dt));
 
+            Vector2 desiredLook = Vector2.ClampMagnitude(car.velocity * LookAheadFactor, LookAheadMax);
+            _lookAhead = Vector2.Lerp(_lookAhead, desiredLook, 1f - Mathf.Exp(-LookAheadSmoothRate * dt));
+            Vector2 next = Vector2.Lerp(baseXy, carPosition + _lookAhead, 1f - Mathf.Exp(-FollowSmoothRate * dt));
+            _basePosition = new Vector3(next.x, next.y, CameraZ);
         }
 
-        // mainCamera.transform.position = (Vector3)Vector2.Lerp(mainCamera.transform.position, Car.instance.transform.position, 1) - Vector3.forward;
+        // --- Additive shake & kick impulses (real-time so hit-stop still rumbles)
+        _trauma = Mathf.Max(0f, _trauma - TraumaDecayPerSecond * udt);
+        _shakeTime += udt * ShakeTimeRate;
 
+        float shake = _trauma * _trauma * JuiceSettings.EffectiveShakeScale;
+        Vector2 shakeOffset = Vector2.zero;
+        float shakeRoll = 0f;
+        if (shake > 0.0001f)
+        {
+            float nx = Mathf.PerlinNoise(_shakeTime, 0.37f) * 2f - 1f;
+            float ny = Mathf.PerlinNoise(0.71f, _shakeTime) * 2f - 1f;
+            float nr = Mathf.PerlinNoise(_shakeTime + 13.1f, _shakeTime * 0.5f + 4.7f) * 2f - 1f;
+            shakeOffset = new Vector2(nx, ny) * (MaxShakeOffset * shake);
+            shakeRoll = nr * MaxShakeRoll * shake;
+        }
 
-        // CameraManager.mainCamera.backgroundColor = Color.HSVToRGB(((Time.time / 30f) + backgorundColorOffset) % 1, 1, 1);
+        float kickT = 1f - Mathf.Exp(-KickDecayRate * udt);
+        _kickOffset = Vector2.Lerp(_kickOffset, Vector2.zero, kickT);
+        _kickRoll = Mathf.Lerp(_kickRoll, 0f, kickT);
+        _kickZoom = Mathf.Lerp(_kickZoom, 0f, kickT);
 
-        // int index = 1;
-        // for (int i = 1; i < RoadCreator.instance.roads.Length; i++)
-        // {
-        //     if (Mathf.Abs(RoadCreator.instance.roads[i].endPoint.position.y - PoliceSiren.position.y) < Mathf.Abs(RoadCreator.instance.roads[index].endPoint.position.y - PoliceSiren.position.y))
-        //     {
-        //         index = i;
-        //     }
-        // }
+        float impulseScale = JuiceSettings.EffectiveShakeScale;
+        Vector2 totalOffset = shakeOffset + _kickOffset * impulseScale;
+        float totalRoll = shakeRoll + _kickRoll * impulseScale;
 
+        float ortho = _orthoSize;
+        if (GameManager.gameState != GameState.Menu)
+        {
+            ortho = Mathf.Clamp(_orthoSize + _kickZoom * impulseScale, ZoomKickMin, ZoomKickMax);
+        }
+        mainCamera.orthographicSize = ortho;
+        mainCamera.transform.position = new Vector3(_basePosition.x + totalOffset.x, _basePosition.y + totalOffset.y, CameraZ);
+        mainCamera.transform.rotation = _baseRotation * Quaternion.Euler(0f, 0f, totalRoll);
 
-        PoliceSiren.position = new Vector3(mainCamera.transform.position.x, mainCamera.transform.position.y + -mainCamera.orthographicSize + -1 * Car.instance.rpm * 10);
-
-
-        #region del
-        // #if UNITY_EDITOR
-        //         if (Input.GetKeyDown(KeyCode.M))
-        //         {
-        //             SwitchCamera(selectedCameraIndex + 1);
-        //         }
-        //         else if (Input.GetKeyDown(KeyCode.N))
-        //         {
-        //             SwitchCamera(selectedCameraIndex - 1);
-        //         }
-        // #endif
-
-
-
-        // if (Car.instance.score < .25)
-        // {
-        //     SwitchCamera(0);
-        // }
-        // else if (Car.instance.score < .5)
-        // {
-        //     SwitchCamera(1);
-        // }
-        // else if (Car.instance.score < .75)
-        // {
-        //     SwitchCamera(2);
-
-        // }
-        // else if (Car.instance.score < 1f)
-        // {
-        //     SwitchCamera(3);
-        // }
-
-        //     virtualCameras[selectedCameraIndex].m_Lens.FieldOfView = Mathf.LerpUnclamped(virtualCameras[selectedCameraIndex].m_Lens.FieldOfView,
-        //    60 + Car.instance.score * 40, 100f * Time.deltaTime);
-
-        //     virtualCameras[selectedCameraIndex].m_Lens.FieldOfView = Mathf.SmoothStep(virtualCameras[selectedCameraIndex].m_Lens.FieldOfView,
-        //    60 + Car.instance.score * 40, 100f * Time.deltaTime);
-
-        //     virtualCameras[selectedCameraIndex].m_Lens.OrthographicSize = Mathf.SmoothStep(virtualCameras[selectedCameraIndex].m_Lens.OrthographicSize,
-        //   5 + Car.instance.score * 15f, 10f * Time.deltaTime);
-
-        // int index = 0;
-
-        // for (int i = 1; i < RoadCreator.instance.roads.Length; i++)
-        // {
-        //     if (Mathf.Abs(RoadCreator.instance.roads[i].endPoint.position.y - PoliceSiren.position.y) < Mathf.Abs(RoadCreator.instance.roads[index].endPoint.position.y - PoliceSiren.position.y))
-        //     {
-        //         index = i;
-        //     }
-        // }
-
-
-        // PoliceSiren.position = new Vector3(RoadCreator.instance.roads[index].endPoint.position.x, mainCamera.transform.position.y + -mainCamera.orthographicSize + -1 * Car.instance.score * 10);
-
-        // Debug.Log(virtualCameras[selectedCameraIndex].m_Lens.FieldOfView);
+        if (PoliceSiren != null)
+        {
+            Vector3 sirenPos = PoliceSiren.position;
+            PoliceSiren.position = new Vector3(mainCamera.transform.position.x, mainCamera.transform.position.y - mainCamera.orthographicSize - 1f * car.rpm * 10f, sirenPos.z);
+        }
     }
+
+    /// <summary>Re-centres follow smoothing (and optionally snaps to the car) after teleports or state changes.</summary>
+    public void ResetSmoothing(bool snap)
+    {
+        if (snap && Car.instance != null)
+        {
+            Vector3 carPos = Car.instance.transform.position;
+            _basePosition = new Vector3(carPos.x, carPos.y, CameraZ);
+        }
+        else
+        {
+            _basePosition.z = CameraZ;
+        }
+        _lookAhead = Vector2.zero;
+        _initialized = true;
+    }
+
+    private void ClearImpulses()
+    {
+        _trauma = 0f;
+        _kickOffset = Vector2.zero;
+        _kickRoll = 0f;
+        _kickZoom = 0f;
+    }
+
+    /// <summary>Adds trauma (squared for shake) and an optional immediate zoom punch.</summary>
+    public void AddTrauma(float amount, float zoomPunch = 0f)
+    {
+        if (amount > 0f) _trauma = Mathf.Clamp01(_trauma + amount);
+        if (zoomPunch != 0f) _kickZoom = Mathf.Clamp(_kickZoom + zoomPunch, -MaxKickZoom, MaxKickZoom);
+    }
+
+    /// <summary>Adds a directional kick (world-space offset, roll in degrees, zoom punch).</summary>
+    public void AddKick(Vector2 offset, float roll = 0f, float zoom = 0f)
+    {
+        _kickOffset = Vector2.ClampMagnitude(_kickOffset + offset, MaxKickOffset);
+        _kickRoll = Mathf.Clamp(_kickRoll + roll, -MaxKickRoll, MaxKickRoll);
+        if (zoom != 0f) _kickZoom = Mathf.Clamp(_kickZoom + zoom, -MaxKickZoom, MaxKickZoom);
+    }
+
+    /// <summary>Legacy noise API used by older gameplay scripts; mapped onto trauma.</summary>
+    public void AddNoise(float size, float power, float time)
+    {
+        AddTrauma(Mathf.Clamp01(size * 0.9f + time * 1.4f + power * 0.006f));
+    }
+
     private void SwitchCamera(int newCamIndex)
     {
-        // if (newCamIndex >= 0 && newCamIndex < virtualCameras.Length && newCamIndex != selectedCameraIndex)
-        // {
-        //     virtualCameras[newCamIndex].Priority = 1;
-        //     virtualCameras[selectedCameraIndex].Priority = 0;
-        //     selectedCameraIndex = newCamIndex;
-        // }
+        // Single camera rig in this scene; kept so the custom inspector buttons still resolve.
+        selectedCameraIndex = Mathf.Max(0, newCamIndex);
     }
-    public void AddNoise(float size , float power , float time)
-    {
-        StartCoroutine(ShakeAnimation(size, power, time));
-    }
-    private IEnumerator ShakeAnimation(float size,float power,float time)
-    {
-        float startTime = Time.unscaledTime;
-        float t;
-        do
-        {
-            yield return null;
-            t = Time.unscaledTime;
-            mainCamera.transform.position += new Vector3(Mathf.PerlinNoise(t * power, -t * power) * size, Mathf.PerlinNoise(-t * power, t * power) * size);
-        } while (t - startTime < time);
-    }
-    #endregion
-    #region IGameController
+
+    #region IGameStateController
     public void OnInitializeAction(GameState previousState)
     {
-        
     }
 
     public void OnMenuAction(GameState previousState)
     {
-        this.enabled = true;
+        enabled = true;
+        ClearImpulses();
+        ResetSmoothing(true);
     }
 
     public void OnPlayAction(GameState previousState)
     {
-        
+        if (previousState == GameState.Menu || previousState == GameState.Initialize)
+        {
+            ClearImpulses();
+            ResetSmoothing(true);
+        }
+        else
+        {
+            ResetSmoothing(false);
+        }
     }
 
     public void OnWaitForLoseAction(GameState previousState)
     {
-        
+        // Keep the crash shake alive through the slow-motion wait panel.
+        ResetSmoothing(false);
     }
 
     public void OnShowAdAction(GameState previousState)
     {
-        
+        ClearImpulses();
+        ResetSmoothing(false);
     }
 
     public void OnContnueAction(GameState previousState)
     {
-        
+        ResetSmoothing(false);
     }
 
     public void OnFinishAction(GameState previousState)
     {
-        
+        ClearImpulses();
     }
 
     public void OnRestartAction(GameState previousState)
     {
-        
+        ClearImpulses();
+        ResetSmoothing(true);
     }
     #endregion
+
     #region Editor
 #if UNITY_EDITOR
-
     [CustomEditor(typeof(CameraManager))]
     public class CameraManagerEditor : Editor
     {
-
         public override void OnInspectorGUI()
         {
             base.OnInspectorGUI();
@@ -227,20 +314,7 @@ public class CameraManager : MonoBehaviour , IGameStateController
     private void OnDrawGizmos()
     {
         if (!Application.isEditor) return;
-        // Gizmos.DrawSphere(mainCamera.plane)
-        // Gizmos.color = Color.red;
-        // Gizmos.DrawSphere(mainCamera.transform.position + new Vector3(0, -mainCamera.orthographicSize) + -Vector3.up * Car.instance.score * 30, 1);
-
-        // int index = 0;
-
-        // for (int i = 1; i < RoadCreator.instance.roads.Length; i++)
-        // {
-        //     if (Mathf.Abs(RoadCreator.instance.roads[i].endPoint.position.y - PoliceSiren.position.y) < Mathf.Abs(RoadCreator.instance.roads[index].endPoint.position.y - PoliceSiren.position.y))
-        //     {
-        //         index = i;
-        //     }
-        // }
-        // draw
+        // Scene keeps its original gizmo hooks; camera framing is driven at runtime.
     }
 #endif
     #endregion

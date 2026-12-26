@@ -8,7 +8,6 @@ public class AdvertiseManager : MonoBehaviour , IGameStateController
     public static AdvertiseManager instance { get; private set; }
     private const string appKey = "ehsqltfpnjtipppkdbicenldpphjttdqsrpakhnpdjdppgbhnaqkehcptdtlbprehrdkti";
     private const string zoneId = "5d73c28952bcdd00010ddf9a";
-    private bool cached = false;
 
     private void Awake()
     {

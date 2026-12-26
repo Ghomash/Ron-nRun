@@ -14,12 +14,19 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     [SerializeField] private Image unlockCarImage, unlockCarShadowImage,streeringWheelImage;
     [SerializeField,Tooltip("RPM,Fule,SW,SP,AC")] Slider[] carSelectionDetailBars;
     private Coroutine carSelectionPanelBarsAimation;
+    private Coroutine _moneyTextAnim;
+    private Coroutine _slowMotionRoutine;
 
 
     private void Awake()
     {
-        if (instance == null) instance = this; else Destroy(instance);
-        StartCoroutine(SlowMotion());
+        if (instance == null) instance = this;
+        else
+        {
+            Destroy(this);
+            return;
+        }
+        _slowMotionRoutine = StartCoroutine(SlowMotion());
 
         GameManager.OnInitializeGameStateController(this);
     }
@@ -28,9 +35,12 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     {
         UpdateMoneyText();
 
-        for (int i = 0; i < carDetails.Length; i++)
+        if (carDetails != null && GameManager.instance != null)
         {
-            carDetails[i].SetDetail(GameManager.instance.GetCarData(i), i);
+            for (int i = 0; i < carDetails.Length; i++)
+            {
+                if (carDetails[i] != null) carDetails[i].SetDetail(GameManager.instance.GetCarData(i), i);
+            }
         }
     }
     private void Update()
@@ -39,42 +49,62 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     }
     public void UpdateMoneyText()
     {
+        if (moneyText == null) return;
         moneyText.text = "<sprite index=\"0\">" + GameManager.money.ToString();
-        StartCoroutine(MoneyTextAnimation());
+        if (!isActiveAndEnabled)
+        {
+            moneyText.transform.localScale = Vector3.one;
+            return;
+        }
+        if (_moneyTextAnim != null) StopCoroutine(_moneyTextAnim);
+        _moneyTextAnim = StartCoroutine(MoneyTextAnimation());
     }
     private IEnumerator MoneyTextAnimation()
     {
-        float startTime = Time.time;
-        float scale = 1;
-        do
+        float scale = 1f;
+        if (moneyText == null) { _moneyTextAnim = null; yield break; }
+        moneyText.transform.localScale = Vector3.one;
+        while (scale < 1.3f)
         {
-             yield return null;
+            float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            scale += udt * 5f;
+            if (moneyText == null) { _moneyTextAnim = null; yield break; }
             moneyText.transform.localScale = Vector3.one * scale;
-            scale += Time.deltaTime * 5;
-        } while (scale<1.3f);
-        do
-        {
             yield return null;
-            moneyText.transform.localScale = Vector3.one * scale;
-            scale -= Time.deltaTime *3;
-        } while (scale > 1f);
+        }
+        while (scale > 1f)
+        {
+            float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            scale -= udt * 3f;
+            if (moneyText == null) { _moneyTextAnim = null; yield break; }
+            moneyText.transform.localScale = Vector3.one * Mathf.Max(1f, scale);
+            yield return null;
+        }
+        if (moneyText != null) moneyText.transform.localScale = Vector3.one;
+        _moneyTextAnim = null;
     }
     private IEnumerator SlowMotion()
     {
         Time.timeScale = .5f;
         do
         {
-            Time.timeScale += Time.unscaledDeltaTime / 50f;
+            Time.timeScale += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 50f;
             yield return null;
-        } while (Time.timeScale<1);
-        Time.timeScale = 1;
+        } while (Time.timeScale < 1 && JuiceRuntime.IsHitStopped == false);
+        if (!JuiceRuntime.IsHitStopped) Time.timeScale = 1;
+        _slowMotionRoutine = null;
     }
 
     #region Menu
     public void OnPlayButtonClick()
     {
-        animator.SetTrigger("MenuHide");
+        if (animator != null) animator.SetTrigger("MenuHide");
 
+        if (_slowMotionRoutine != null)
+        {
+            StopCoroutine(_slowMotionRoutine);
+            _slowMotionRoutine = null;
+        }
         GameManager.instance.StartLevel();
 
         Time.timeScale = 1;
@@ -97,16 +127,21 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     }
     public void SelectCar(int index)
     {
-        if(index != GameManager.selectedCarIndex)
+        if (carDetails == null || index < 0 || index >= carDetails.Length) return;
+        if (index != GameManager.selectedCarIndex)
         {
-            carDetails[GameManager.selectedCarIndex].Deselect();
+            if (carDetails[GameManager.selectedCarIndex] != null) carDetails[GameManager.selectedCarIndex].Deselect();
             GameManager.instance.SetSelectCarIndex(index);
-            streeringWheelImage.sprite = carDetails[index].carData.SteeringWheelSprite;
-            animator.SetTrigger("SelectCar");
+            if (streeringWheelImage != null && carDetails[index] != null && carDetails[index].carData != null)
+            {
+                streeringWheelImage.sprite = carDetails[index].carData.SteeringWheelSprite;
+            }
+            if (animator != null) animator.SetTrigger("SelectCar");
         }
+        if (carDetails[index] == null || carDetails[index].carData == null) return;
         if (carSelectionPanelBarsAimation != null) StopCoroutine(carSelectionPanelBarsAimation);
-        carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(carDetails[index].carData));
-
+        if (isActiveAndEnabled)
+            carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(carDetails[index].carData));
     }
     public bool BuyCar(int index)
     {
@@ -115,9 +150,17 @@ public class MenuManager : MonoBehaviour ,IGameStateController
         var canBuy = GameManager.instance.BuyCar(index);
         if (canBuy)
         {
-            animator.SetTrigger("UnlockCar");
-            unlockCarImage.sprite = unlockCarShadowImage.sprite = GameManager.instance.GetCarData(index).CarSprite;
-            carDetails[lastCar].Deselect();
+            if (animator != null) animator.SetTrigger("UnlockCar");
+            CarData data = GameManager.instance.GetCarData(index);
+            if (unlockCarImage != null && unlockCarShadowImage != null && data != null)
+            {
+                unlockCarImage.sprite = unlockCarShadowImage.sprite = data.CarSprite;
+            }
+            if (carDetails != null && lastCar >= 0 && lastCar < carDetails.Length && carDetails[lastCar] != null)
+            {
+                carDetails[lastCar].Deselect();
+            }
+            if (streeringWheelImage != null && data != null) streeringWheelImage.sprite = data.SteeringWheelSprite;
         }
 
         return canBuy;

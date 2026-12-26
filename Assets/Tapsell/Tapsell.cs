@@ -291,7 +291,7 @@ namespace TapsellSDK {
 			if (isCached) {
 				cached = "true";
 			}
-			_TSRequestAdForZone (zone, cached);
+			_TSRequestAdForZone (zoneId, cached);
 #else
 			TapsellError error = new TapsellError ();
 			error.zoneId = zoneId;
@@ -542,7 +542,7 @@ namespace TapsellSDK {
 			if (result.iconUrl != null && !result.iconUrl.Equals ("")) {
 				UnityWebRequest wwwIcon = UnityWebRequestTexture.GetTexture (result.iconUrl);
 				yield return wwwIcon.SendWebRequest ();
-				if (wwwIcon.isNetworkError || wwwIcon.isHttpError) {
+				if (wwwIcon.result != UnityWebRequest.Result.Success) {
 					Debug.Log (wwwIcon.error);
 				} else {
 					result.iconImage = ((DownloadHandlerTexture) wwwIcon.downloadHandler).texture;
@@ -552,7 +552,7 @@ namespace TapsellSDK {
 			if (result.portraitStaticImageUrl != null && !result.portraitStaticImageUrl.Equals ("")) {
 				UnityWebRequest wwwPortrait = UnityWebRequestTexture.GetTexture (result.portraitStaticImageUrl);
 				yield return wwwPortrait.SendWebRequest ();
-				if (wwwPortrait.isNetworkError || wwwPortrait.isHttpError) {
+				if (wwwPortrait.result != UnityWebRequest.Result.Success) {
 					Debug.Log (wwwPortrait.error);
 				} else {
 					result.portraitBannerImage = ((DownloadHandlerTexture) wwwPortrait.downloadHandler).texture;
@@ -562,7 +562,7 @@ namespace TapsellSDK {
 			if (result.landscapeStaticImageUrl != null && !result.landscapeStaticImageUrl.Equals ("")) {
 				UnityWebRequest wwwLandscape = UnityWebRequestTexture.GetTexture (result.landscapeStaticImageUrl);
 				yield return wwwLandscape.SendWebRequest ();
-				if (wwwLandscape.isNetworkError || wwwLandscape.isHttpError) {
+				if (wwwLandscape.result != UnityWebRequest.Result.Success) {
 					Debug.Log (wwwLandscape.error);
 				} else {
 					result.landscapeBannerImage = ((DownloadHandlerTexture) wwwLandscape.downloadHandler).texture;

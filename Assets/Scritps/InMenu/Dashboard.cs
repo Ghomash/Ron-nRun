@@ -9,7 +9,14 @@ public class Dashboard : MonoBehaviour,IGameStateController
     [SerializeField] private Animator animator;
     [SerializeField] private Image steeringWheelImage;
     [SerializeField] private Transform speedHand, fuleHand;
-    public Vector2 steeringWheelPosition => CameraManager.mainCamera.WorldToScreenPoint(steeringWheelImage.transform.position);
+    public Vector2 steeringWheelPosition
+    {
+        get
+        {
+            if (CameraManager.mainCamera == null || steeringWheelImage == null) return Vector2.zero;
+            return CameraManager.mainCamera.WorldToScreenPoint(steeringWheelImage.transform.position);
+        }
+    }
     //[SerializeField] private static Vector2 steeringWheelPosition { get; } = new Vector2();
 
     [SerializeField] private TMPro.TextMeshProUGUI odometerText;
@@ -27,15 +34,24 @@ public class Dashboard : MonoBehaviour,IGameStateController
     }
     private void Update()
     {
-        steeringWheelImage.transform.eulerAngles = new Vector3(0, 0, Car.instance.steeringWheelAngle);
+        Car car = Car.instance;
+        if (car == null) return;
 
-        speedHand.transform.eulerAngles = new Vector3(0, 0, 180 - Car.instance.rpm * 180);
-        fuleHand.transform.eulerAngles = new Vector3(0, 0, 180 - Car.instance.fule * 180);
+        if (steeringWheelImage != null)
+            steeringWheelImage.transform.eulerAngles = new Vector3(0, 0, car.steeringWheelAngle);
 
-        ///GC Problem
-        string text = ("0000" + ((int)((Time.time - GameManager.levelStartTime) * 10f)).ToString());
-        odometerText.text = text.Substring(text.Length - 4, 4);
+        if (speedHand != null)
+            speedHand.transform.eulerAngles = new Vector3(0, 0, 180 - car.rpm * 180);
+        if (fuleHand != null)
+            fuleHand.transform.eulerAngles = new Vector3(0, 0, 180 - car.fule * 180);
 
+        if (odometerText != null)
+        {
+            float elapsed = GameManager.levelStartTime >= 0f ? Mathf.Max(0f, Time.time - GameManager.levelStartTime) : 0f;
+            int odometer = Mathf.FloorToInt(elapsed * 10f) % 10000;
+            if (odometer < 0) odometer += 10000;
+            odometerText.SetText("{0:0000}", (float)odometer);
+        }
     }
 
     #region IGameController
@@ -54,15 +70,16 @@ public class Dashboard : MonoBehaviour,IGameStateController
         if(previousState == GameState.Menu)
         {
             this.enabled = true;
-            steeringWheelImage.sprite = Car.instance.GetStreeringWheelSprite();
+            if (steeringWheelImage != null && Car.instance != null)
+                steeringWheelImage.sprite = Car.instance.GetStreeringWheelSprite();
         }
-        animator.SetBool("Dashboard", true);
+        if (animator != null) animator.SetBool("Dashboard", true);
         gameObject.SetActive(true);
     }
 
     public void OnWaitForLoseAction(GameState previousState)
     {
-        animator.SetBool("Dashboard", false);
+        if (animator != null) animator.SetBool("Dashboard", false);
     }
 
     public void OnShowAdAction(GameState previousState)
@@ -77,7 +94,7 @@ public class Dashboard : MonoBehaviour,IGameStateController
 
     public void OnFinishAction(GameState previousState)
     {
-        animator.SetBool("Dashboard", false);
+        if (animator != null) animator.SetBool("Dashboard", false);
     }
 
     public void OnRestartAction(GameState previousState)

@@ -24,8 +24,8 @@ public class AICar : MonoBehaviour, IGameStateController
     public ParticleSystem smokeParticle, boostParticle, EMPParticle;
 
 
-    protected new Rigidbody2D rigidbody;
-    protected new CapsuleCollider2D collider2D;
+    protected Rigidbody2D rigidbody;
+    protected CapsuleCollider2D collider2D;
 
     private const float /*carMovementMaxSpeed = 8, */ steeringWheelMaxAngle = 150f;
     private readonly Vector3 shadowOffset = new Vector3(0, -.4f);

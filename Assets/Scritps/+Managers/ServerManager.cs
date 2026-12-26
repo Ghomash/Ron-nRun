@@ -32,7 +32,7 @@ public class ServerManager : MonoBehaviour ,IGameStateController
             string[] pages = uri.Split('/');
             int page = pages.Length - 1;
 
-            if (webRequest.isNetworkError)
+            if (webRequest.result != UnityWebRequest.Result.Success)
             {
                 Debug.Log(pages[page] + ": Error: " + webRequest.error);
             }
@@ -45,29 +45,21 @@ public class ServerManager : MonoBehaviour ,IGameStateController
 
     private IEnumerator GetOnlineTime()
     {
-        UnityWebRequest webRequest = new UnityWebRequest();
-
-
-
-
-
-
-
-
-        WWW www = new WWW("http://worldtimeapi.org/api/timezone/Asia/Tehran");
-
-        yield return www;
-        if (www.error!= null)
+        using (UnityWebRequest webRequest = UnityWebRequest.Get("http://worldtimeapi.org/api/timezone/Asia/Tehran"))
         {
-            Debug.Log($"Check Connection, error: {www.error}");
-            
-        }
-        else
-        {
-            Debug.Log(www.text);
-            TimeData timeData = JsonUtility.FromJson<TimeData>(www.text) ;
-            Debug.Log($"Connected, time: {timeData.dateTime}");
-            //timeData.dateTime.Subtract()
+            yield return webRequest.SendWebRequest();
+            if (webRequest.result != UnityWebRequest.Result.Success)
+            {
+                Debug.Log($"Check Connection, error: {webRequest.error}");
+            }
+            else
+            {
+                string text = webRequest.downloadHandler.text;
+                Debug.Log(text);
+                TimeData timeData = JsonUtility.FromJson<TimeData>(text);
+                Debug.Log($"Connected, time: {timeData.dateTime}");
+                //timeData.dateTime.Subtract()
+            }
         }
     }
     #region IGameController

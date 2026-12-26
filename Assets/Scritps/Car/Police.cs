@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 public class Police : MonoBehaviour
 {
-    [SerializeField] private new Rigidbody2D rigidbody;
+    [SerializeField] private Rigidbody2D rigidbody;
     [SerializeField] private SpriteRenderer carSpriteRenderer, flashLightSpriteRenderer;
     [SerializeField] private ParticleSystemRenderer smokeParticle;
     [SerializeField] private float movemetAcceleration = 2500;
