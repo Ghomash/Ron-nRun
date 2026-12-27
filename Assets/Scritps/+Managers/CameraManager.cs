@@ -45,6 +45,15 @@ public class CameraManager : MonoBehaviour, IGameStateController
     private const float MaxKickZoom = 1.6f;
     private const float MaxUnscaledStep = 0.05f;
 
+    // --- Nitro rush camera --------------------------------------------------
+    private const float NitroIntensityRate = 5f;
+    private const float NitroOrthoBonus = 1.0f;
+    private const float NitroLookAheadBonus = 0.12f;
+    private const float NitroLookAheadMax = 1.1f;
+    private const float NitroRumbleOffset = 0.035f;
+    private const float NitroRumbleRoll = 0.35f;
+    private const float NitroRumbleRate = 22f;
+
     // --- Inspector / existing API ----------------------------------------
     private int selectedCameraIndex = 0;
     private float backgorundColorOffset;
@@ -63,6 +72,8 @@ public class CameraManager : MonoBehaviour, IGameStateController
     private float _kickZoom;
     private Vector2 _kickOffset;
     private float _shakeTime;
+    private float _nitroTarget;
+    private float _nitroIntensity;
 
     private void Awake()
     {
@@ -105,6 +116,10 @@ public class CameraManager : MonoBehaviour, IGameStateController
         float udt = Mathf.Min(Time.unscaledDeltaTime, MaxUnscaledStep);
         float dt = Mathf.Min(Time.deltaTime, MaxUnscaledStep);
 
+        bool inPlay = GameManager.gameState == GameState.Play;
+        if (!inPlay) _nitroTarget = 0f;
+        _nitroIntensity = Mathf.MoveTowards(_nitroIntensity, inPlay ? _nitroTarget : 0f, NitroIntensityRate * udt);
+
         Car car = Car.instance;
         Vector2 carPosition = car.transform.position;
 
@@ -134,10 +149,13 @@ public class CameraManager : MonoBehaviour, IGameStateController
             float targetOrtho = Mathf.Lerp(PlayOrthoRpmLow, PlayOrthoRpmHigh, rpm01);
             if (car.drifting) targetOrtho += PlayOrthoDriftBonus;
             if (car.boosting) targetOrtho += PlayOrthoBoostBonus;
+            if (_nitroIntensity > 0.001f) targetOrtho += NitroOrthoBonus * _nitroIntensity;
             targetOrtho = Mathf.Clamp(targetOrtho, PlayOrthoMin, PlayOrthoMax);
             _orthoSize = Mathf.Lerp(_orthoSize, targetOrtho, 1f - Mathf.Exp(-OrthoSmoothRate * dt));
 
-            Vector2 desiredLook = Vector2.ClampMagnitude(car.velocity * LookAheadFactor, LookAheadMax);
+            float lookFactor = LookAheadFactor + NitroLookAheadBonus * _nitroIntensity;
+            float lookMax = LookAheadMax + NitroLookAheadMax * _nitroIntensity;
+            Vector2 desiredLook = Vector2.ClampMagnitude(car.velocity * lookFactor, lookMax);
             _lookAhead = Vector2.Lerp(_lookAhead, desiredLook, 1f - Mathf.Exp(-LookAheadSmoothRate * dt));
             Vector2 next = Vector2.Lerp(baseXy, carPosition + _lookAhead, 1f - Mathf.Exp(-FollowSmoothRate * dt));
             _basePosition = new Vector3(next.x, next.y, CameraZ);
@@ -159,14 +177,28 @@ public class CameraManager : MonoBehaviour, IGameStateController
             shakeRoll = nr * MaxShakeRoll * shake;
         }
 
+        // Nitro rumble rides on top of the shake budget and obeys the same gates.
+        float nitro = _nitroIntensity * JuiceSettings.EffectiveShakeScale;
+        Vector2 nitroOffset = Vector2.zero;
+        float nitroRoll = 0f;
+        if (nitro > 0.0001f)
+        {
+            float nt = Time.unscaledTime * NitroRumbleRate;
+            float nx = Mathf.PerlinNoise(nt, 11.3f) * 2f - 1f;
+            float ny = Mathf.PerlinNoise(23.7f, nt) * 2f - 1f;
+            float nr = Mathf.PerlinNoise(nt + 5.1f, nt * 0.6f + 8.3f) * 2f - 1f;
+            nitroOffset = new Vector2(nx, ny) * (NitroRumbleOffset * nitro);
+            nitroRoll = nr * NitroRumbleRoll * nitro;
+        }
+
         float kickT = 1f - Mathf.Exp(-KickDecayRate * udt);
         _kickOffset = Vector2.Lerp(_kickOffset, Vector2.zero, kickT);
         _kickRoll = Mathf.Lerp(_kickRoll, 0f, kickT);
         _kickZoom = Mathf.Lerp(_kickZoom, 0f, kickT);
 
         float impulseScale = JuiceSettings.EffectiveShakeScale;
-        Vector2 totalOffset = shakeOffset + _kickOffset * impulseScale;
-        float totalRoll = shakeRoll + _kickRoll * impulseScale;
+        Vector2 totalOffset = shakeOffset + nitroOffset + _kickOffset * impulseScale;
+        float totalRoll = shakeRoll + nitroRoll + _kickRoll * impulseScale;
 
         float ortho = _orthoSize;
         if (GameManager.gameState != GameState.Menu)
@@ -208,6 +240,20 @@ public class CameraManager : MonoBehaviour, IGameStateController
         _kickZoom = 0f;
     }
 
+    /// <summary>Target nitro-rush camera intensity (0 = normal, 1 = full rush zoom/look-ahead/rumble).</summary>
+    public void SetNitroRush(float target)
+    {
+        _nitroTarget = Mathf.Clamp01(target);
+    }
+
+    public float NitroIntensity => _nitroIntensity;
+
+    private void ResetNitro()
+    {
+        _nitroTarget = 0f;
+        _nitroIntensity = 0f;
+    }
+
     /// <summary>Adds trauma (squared for shake) and an optional immediate zoom punch.</summary>
     public void AddTrauma(float amount, float zoomPunch = 0f)
     {
@@ -244,6 +290,7 @@ public class CameraManager : MonoBehaviour, IGameStateController
     {
         enabled = true;
         ClearImpulses();
+        ResetNitro();
         ResetSmoothing(true);
     }
 
@@ -258,33 +305,39 @@ public class CameraManager : MonoBehaviour, IGameStateController
         {
             ResetSmoothing(false);
         }
+        ResetNitro();
     }
 
     public void OnWaitForLoseAction(GameState previousState)
     {
         // Keep the crash shake alive through the slow-motion wait panel.
+        ResetNitro();
         ResetSmoothing(false);
     }
 
     public void OnShowAdAction(GameState previousState)
     {
         ClearImpulses();
+        ResetNitro();
         ResetSmoothing(false);
     }
 
     public void OnContnueAction(GameState previousState)
     {
+        ResetNitro();
         ResetSmoothing(false);
     }
 
     public void OnFinishAction(GameState previousState)
     {
         ClearImpulses();
+        ResetNitro();
     }
 
     public void OnRestartAction(GameState previousState)
     {
         ClearImpulses();
+        ResetNitro();
         ResetSmoothing(true);
     }
     #endregion

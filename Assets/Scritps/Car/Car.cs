@@ -55,6 +55,19 @@ public class Car : MonoBehaviour,IGameStateController
     private const float BoostTrauma = 0.12f;
     private const float BoostZoomPunch = 0.1f;
 
+    // --- Phase rush / pothole / edge-drift tuning -------------------------
+    private const float EdgeProbeLateral = 0.2f;
+    private const float EdgeProbeForward = 0.5f;
+    private const float EdgeProbeNormalLength = 1.55f;
+    private const float EdgeProbeBoostLength = 2.0f;
+    private const float EdgeProximityThreshold = 0.02f;
+    private const float PhaseAutopilotLookAhead = 1.15f;
+    private const float PhaseAutopilotMinTurnRate = 720f;
+    private const float PhaseAutopilotMinAlign = 0.55f;
+    private const float PotholeSlowDuration = 1.15f;
+    private const float PotholeSlowCapFactor = 0.55f;
+    private const int EdgeHitCapacity = 8;
+
     public float steeringWheelAngle { get; protected set; } = 0;
     public float movementSpeed { get; private set; }
     public float fule { get; private set; } = 1;
@@ -63,6 +76,28 @@ public class Car : MonoBehaviour,IGameStateController
     public bool isAutoDrive { get; private set; } = false;
     public bool drifting { get; private set; } = false;
     public bool boosting { get; private set; } = false;
+
+    // --- Phase rush, pothole slow and edge-drift state --------------------
+    private bool _phaseAutopilot;
+    private float _phaseAutopilotSpeed;
+    private float _phaseAutopilotTimer;
+    private float _phaseDecayTimer;
+    private float _phaseDecayDuration;
+    private float _potholeSlowTimer;
+    private Collider2D[] _savedColliders;
+    private bool[] _savedColliderTriggers;
+    private float _edgeProximity;
+    private readonly RaycastHit2D[] _edgeHits = new RaycastHit2D[EdgeHitCapacity];
+    private ContactFilter2D _edgeFilter;
+    private bool _edgeFilterReady;
+
+    public bool IsPhaseAutopilot => _phaseAutopilot;
+    public bool PhaseDecayActive => _phaseDecayTimer > 0f;
+    public bool PotholeSlowed => _potholeSlowTimer > 0f;
+    public float EdgeProximity => _edgeProximity;
+    public bool EdgeDrifting => drifting && isEngineOn && _edgeProximity > EdgeProximityThreshold;
+    public bool EdgeBoosted => EdgeDrifting && boosting;
+    public float BaseMaxSpeed => carData != null ? Mathf.Max(0.01f, carData.MovementMaxSpeed) : 8f;
 
     /// <summary>Current angle between the car's nose and its velocity (degrees).</summary>
     public float DriftAngle { get; private set; } = 0f;
@@ -140,14 +175,24 @@ public class Car : MonoBehaviour,IGameStateController
         if (Time.timeScale <= 0f) return;
         if (carData == null) return;
 
+        UpdatePhaseTimers(Time.deltaTime);
+
         if (RoadCreator.instance != null)
             RoadCreator.instance.GetNearestPoint(transform.position, ref pointIndexOnRoad);
 
         if (GameManager.gameState == GameState.Play)
         {
-            isAutoDrive = false;
-            SteeringWheelInput();
-            fule = Mathf.MoveTowards(fule, 0, carData.FuelConsumption * Time.deltaTime);
+            if (_phaseAutopilot)
+            {
+                isAutoDrive = true;
+                steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, 0f, carData.RotationMaxSpeed * 3f * Time.deltaTime);
+            }
+            else
+            {
+                isAutoDrive = false;
+                SteeringWheelInput();
+                fule = Mathf.MoveTowards(fule, 0, carData.FuelConsumption * Time.deltaTime);
+            }
         }
         else if (GameManager.gameState == GameState.Contnue)
         {
@@ -174,10 +219,30 @@ public class Car : MonoBehaviour,IGameStateController
         movementSpeed = rigidbody != null ? rigidbody.linearVelocity.magnitude : 0f;
         rpm = Mathf.MoveTowards(rpm, carData.MaxRpm, rpmPerSecend * Time.deltaTime);
 
-        if (fule <= 0f)
+        if (fule <= 0f && !_phaseAutopilot)
         {
             if (isEngineOn)
                 Lose("OUT OF FUEL!", UiPalette.Amber, transform.position);
+        }
+    }
+
+    private void UpdatePhaseTimers(float dt)
+    {
+        if (_phaseAutopilot)
+        {
+            _phaseAutopilotTimer -= dt;
+            if (_phaseAutopilotTimer <= 0f)
+                EndPhaseAutopilot(PursuitDirector.RushDecaySeconds);
+        }
+        if (_phaseDecayTimer > 0f)
+        {
+            _phaseDecayTimer -= dt;
+            if (_phaseDecayTimer < 0f) _phaseDecayTimer = 0f;
+        }
+        if (_potholeSlowTimer > 0f)
+        {
+            _potholeSlowTimer -= dt;
+            if (_potholeSlowTimer < 0f) _potholeSlowTimer = 0f;
         }
     }
 
@@ -209,13 +274,202 @@ public class Car : MonoBehaviour,IGameStateController
         UpdateDriftState(rigidbody.linearVelocity);
 
         CheckBoosing();
+        UpdateEdgeProximity();
 
         if (isEngineOn)
         {
-            Movement();
+            if (_phaseAutopilot) PhaseAutopilotMovement();
+            else Movement();
             Effects();
             CheckActions();
         }
+    }
+
+    // =======================================================================
+    //  Phase rush autopilot, pothole slow and edge drift
+    // =======================================================================
+    private void PhaseAutopilotMovement()
+    {
+        if (rigidbody == null || carData == null) return;
+        float dt = Time.fixedDeltaTime;
+        Vector2 pos = rigidbody.position;
+        Vector2 target = pos + (Vector2)transform.up * PhaseAutopilotLookAhead;
+        Vector2 tangent = Vector2.up;
+
+        RoadCreator road = RoadCreator.instance;
+        bool sampled = road != null && road.SamplePath(pos, PhaseAutopilotLookAhead, out target, out tangent);
+        Vector2 toTarget = target - pos;
+        if (!sampled || toTarget.sqrMagnitude < 0.0001f)
+        {
+            Vector2 vel = rigidbody.linearVelocity;
+            tangent = vel.sqrMagnitude > 0.01f ? vel.normalized : (Vector2)transform.up;
+        }
+        else
+        {
+            tangent = toTarget.normalized;
+        }
+
+        float targetAngle = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg - 90f;
+        float turnRate = Mathf.Max(PhaseAutopilotMinTurnRate, carData.RotationMaxSpeed * 3f);
+        float nextAngle = Mathf.MoveTowardsAngle(rigidbody.rotation, targetAngle, turnRate * dt);
+        rigidbody.MoveRotation(nextAngle);
+        rigidbody.angularVelocity = 0f;
+
+        float rad = nextAngle * Mathf.Deg2Rad;
+        Vector2 heading = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
+        float align = Mathf.Clamp(Vector2.Dot(heading, tangent), PhaseAutopilotMinAlign, 1f);
+        rigidbody.linearVelocity = heading * _phaseAutopilotSpeed * align;
+    }
+
+    /// <summary>Starts a collider-safe nitro rush toward the road ahead.</summary>
+    public void BeginPhaseAutopilot(float speed, float duration)
+    {
+        if (carData == null) return;
+        if (_savedColliders == null) SavePhaseColliders();
+        if (_savedColliders != null)
+        {
+            for (int i = 0; i < _savedColliders.Length; i++)
+            {
+                if (_savedColliders[i] != null) _savedColliders[i].isTrigger = true;
+            }
+        }
+
+        _phaseAutopilot = true;
+        _phaseAutopilotSpeed = Mathf.Max(0.01f, speed);
+        _phaseAutopilotTimer = Mathf.Max(0f, duration);
+        _phaseDecayTimer = 0f;
+        _phaseDecayDuration = 0f;
+        _potholeSlowTimer = 0f;
+        isAutoDrive = true;
+        drifting = false;
+        boosting = false;
+        _edgeProximity = 0f;
+        steeringWheelAngle = 0f;
+        lastFrameDrifting = false;
+        driftStartTime = -1f;
+
+        if (rigidbody != null)
+        {
+            Vector2 pos = rigidbody.position;
+            if (RoadCreator.instance != null &&
+                RoadCreator.instance.SamplePath(pos, PhaseAutopilotLookAhead, out Vector2 target, out Vector2 tangent) &&
+                tangent.sqrMagnitude > 0.0001f)
+            {
+                float angle = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg - 90f;
+                rigidbody.MoveRotation(angle);
+            }
+            rigidbody.angularVelocity = 0f;
+        }
+    }
+
+    /// <summary>
+    /// Ends the rush (idempotent) and fades the temporary speed cap back to
+    /// normal over the decay window.
+    /// </summary>
+    public void EndPhaseAutopilot(float decaySeconds)
+    {
+        if (!_phaseAutopilot) return;
+        _phaseAutopilot = false;
+        _phaseAutopilotTimer = 0f;
+        RestorePhaseColliders();
+        isAutoDrive = false;
+        _phaseDecayDuration = Mathf.Max(0f, decaySeconds);
+        _phaseDecayTimer = _phaseDecayDuration;
+    }
+
+    /// <summary>Aborts rush/decay/slow state without touching isAutoDrive.</summary>
+    public void CancelPhaseRush()
+    {
+        _phaseAutopilot = false;
+        _phaseAutopilotTimer = 0f;
+        _phaseAutopilotSpeed = 0f;
+        _phaseDecayTimer = 0f;
+        _phaseDecayDuration = 0f;
+        _potholeSlowTimer = 0f;
+        RestorePhaseColliders();
+    }
+
+    public void ApplyPotholeSlow()
+    {
+        _potholeSlowTimer = PotholeSlowDuration;
+        if (rigidbody != null) rigidbody.linearVelocity *= PotholeSlowCapFactor;
+    }
+
+    private void SavePhaseColliders()
+    {
+        _savedColliders = GetComponentsInChildren<Collider2D>(true);
+        _savedColliderTriggers = new bool[_savedColliders.Length];
+        for (int i = 0; i < _savedColliders.Length; i++)
+            _savedColliderTriggers[i] = _savedColliders[i] != null && _savedColliders[i].isTrigger;
+    }
+
+    private void RestorePhaseColliders()
+    {
+        if (_savedColliders != null && _savedColliderTriggers != null)
+        {
+            for (int i = 0; i < _savedColliders.Length; i++)
+            {
+                Collider2D col = _savedColliders[i];
+                if (col != null) col.isTrigger = _savedColliderTriggers[i];
+            }
+        }
+        _savedColliders = null;
+        _savedColliderTriggers = null;
+    }
+
+    private void UpdateEdgeProximity()
+    {
+        if (!drifting || !isEngineOn || _phaseAutopilot)
+        {
+            _edgeProximity = 0f;
+            return;
+        }
+
+        if (!_edgeFilterReady)
+        {
+            _edgeFilter = new ContactFilter2D { useTriggers = false, useLayerMask = false, useDepth = false };
+            _edgeFilterReady = true;
+        }
+
+        float len = boosting ? EdgeProbeBoostLength : EdgeProbeNormalLength;
+        float best = 0f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 origin = transform.TransformPoint(new Vector3(side * EdgeProbeLateral, -EdgeProbeForward, 0f));
+            Vector2 dir = (Vector2)transform.right * side;
+            int count = Physics2D.Raycast(origin, dir, _edgeFilter, _edgeHits, len);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit2D hit = _edgeHits[i];
+                Collider2D col = hit.collider;
+                if (col == null) continue;
+                if (col == collider2D || col == fallbackCollider || col.attachedRigidbody == rigidbody) continue;
+                if (!col.CompareTag("Road")) continue;
+                float proximity = Mathf.Clamp01(1f - hit.distance / len);
+                if (proximity > best) best = proximity;
+            }
+        }
+        _edgeProximity = Mathf.Clamp01(best);
+    }
+
+    /// <summary>Returns a point roughly the given distance behind the car along its recent trail.</summary>
+    public Vector2 GetTrailPointBehindCar(float distance)
+    {
+        Vector2 newest = followPoints[fIndex];
+        if (distance <= 0f) return newest;
+
+        int len = followPoints.Length;
+        float remaining = distance;
+        for (int k = 1; k < len; k++)
+        {
+            Vector2 newer = followPoints[(fIndex - (k - 1) + len * 2) % len];
+            Vector2 older = followPoints[(fIndex - k + len * 2) % len];
+            float seg = Vector2.Distance(newer, older);
+            if (seg < 0.0001f) continue;
+            if (remaining <= seg) return Vector2.Lerp(newer, older, remaining / seg);
+            remaining -= seg;
+        }
+        return followPoints[(fIndex - (len - 1) + len * 2) % len];
     }
 
     /// <summary>
@@ -226,6 +480,12 @@ public class Car : MonoBehaviour,IGameStateController
     {
         float speed = vel.magnitude;
         DriftAngle = speed > 0.05f ? Vector2.Angle(transform.up, vel) : 0f;
+
+        if (_phaseAutopilot)
+        {
+            drifting = false;
+            return;
+        }
 
         if (!isEngineOn || speed < DriftExitMinSpeed)
         {
@@ -245,7 +505,7 @@ public class Car : MonoBehaviour,IGameStateController
 
     private void Effects()
     {
-        bool boostActive = boosting && isEngineOn;
+        bool boostActive = (boosting || _phaseAutopilot) && isEngineOn;
         if (boostParticle != null)
         {
             if (boostActive)
@@ -295,7 +555,7 @@ public class Car : MonoBehaviour,IGameStateController
         {
             for (int i = 0; i < wheelsTrace.Length; i++)
             {
-                if (wheelsTrace[i] != null) wheelsTrace[i].emitting = drifting;
+                if (wheelsTrace[i] != null) wheelsTrace[i].emitting = drifting || _phaseAutopilot;
             }
         }
     }
@@ -336,6 +596,12 @@ public class Car : MonoBehaviour,IGameStateController
         }
 
         float maxSpeed = maxSpeedBase * (boosting ? 1.1f : 1f);
+        if (_phaseDecayTimer > 0f && _phaseDecayDuration > 0f)
+        {
+            float decay01 = Mathf.Clamp01(_phaseDecayTimer / _phaseDecayDuration);
+            maxSpeed *= 1f + (PursuitDirector.RushSpeedMultiplier - 1f) * decay01;
+        }
+        if (_potholeSlowTimer > 0f) maxSpeed *= PotholeSlowCapFactor;
         if (rigidbody.linearVelocity.magnitude > maxSpeed)
             rigidbody.linearVelocity = Vector2.ClampMagnitude(rigidbody.linearVelocity, maxSpeed);
 
@@ -394,6 +660,11 @@ public class Car : MonoBehaviour,IGameStateController
 
     private void CheckBoosing()
     {
+        if (_phaseAutopilot)
+        {
+            boosting = false;
+            return;
+        }
         bool wasBoosting = boosting;
         if (drifting)
         {
@@ -441,6 +712,14 @@ public class Car : MonoBehaviour,IGameStateController
     // =======================================================================
     //  End-of-run flow
     // =======================================================================
+    /// <summary>Second pothole inside the heat window: police end the run.</summary>
+    public void CatchByPolice(Vector2 hitPoint)
+    {
+        if (!isEngineOn) return;
+        rpm = 0f;
+        Lose("CAUGHT BY POLICE!", UiPalette.Red, hitPoint);
+    }
+
     private void Lose(string message, Color popupColor, Vector2 effectPoint)
     {
         if (!isEngineOn) return;
@@ -472,6 +751,8 @@ public class Car : MonoBehaviour,IGameStateController
 
     private void EngineTurnOff()
     {
+        CancelPhaseRush();
+        _edgeProximity = 0f;
         isEngineOn = false;
         drifting = false;
         boosting = false;
@@ -493,6 +774,8 @@ public class Car : MonoBehaviour,IGameStateController
 
     private void EngineTurnOn()
     {
+        CancelPhaseRush();
+        _edgeProximity = 0f;
         isEngineOn = true;
         lastFrameDrifting = false;
         driftStartTime = -1f;
@@ -560,6 +843,7 @@ public class Car : MonoBehaviour,IGameStateController
 
     private void OnTriggerExit2D(Collider2D other)
     {
+        if (isAutoDrive || _phaseAutopilot) return;
         if (other.CompareTag("SteepRoad"))
         {
             if (this.gameObject.layer == LayerMask.NameToLayer("Default"))
@@ -669,6 +953,7 @@ public class Car : MonoBehaviour,IGameStateController
 
     public void ContnueDriving()
     {
+        CancelPhaseRush();
         isAutoDrive = true;
         //pointIndexOnRoad = Vector2Int.left;
         EngineTurnOn();
@@ -729,6 +1014,10 @@ public class Car : MonoBehaviour,IGameStateController
     public void OnPlayAction(GameState previousState)
     {
         this.enabled = true;
+        if (previousState == GameState.Contnue) return;
+        CancelPhaseRush();
+        _edgeProximity = 0f;
+        isAutoDrive = false;
     }
 
     public void OnWaitForLoseAction(GameState previousState)

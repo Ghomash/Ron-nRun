@@ -42,6 +42,8 @@ public class ScoreManager : MonoBehaviour, IGameStateController
     private const float MaxTeleportStep = 5f;
     private const int NearMissBonus = 80;
     private const int RefuelBonus = 100;
+    private const float EdgeDriftRateFactor = 1.6f;
+    private const int EdgeDriftBankBonus = 120;
     private const float NearMissEnterDistance = 1.15f;
     private const float NearMissExitDistance = 1.9f;
     private const float NearMissMinSpeed = 3.5f;
@@ -63,6 +65,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
     private int _maxCombo;
     private int _bestDrift;
     private float _sparkTimer;
+    private bool _edgeDriftUsed;
 
     private Vector2 _lastCarPosition;
     private bool _hasLastCarPosition;
@@ -88,12 +91,14 @@ public class ScoreManager : MonoBehaviour, IGameStateController
     public int MaxCombo => _maxCombo;
     public int BestDrift => _bestDrift;
     public int BankWindowMs => Mathf.RoundToInt(BankWindow * 1000f);
+    public int Phase => PursuitDirector.PhaseForDistance(DistanceMeters);
 
     // --- Discrete events for presentation ---------------------------------
     public event Action<int, int> DriftBanked;      // points banked, combo count after bank
     public event Action<int> DriftBroken;           // pending points lost
     public event Action<int> NearMiss;              // bonus points
     public event Action<int> Refueled;              // bonus points
+    public event Action<int> EdgeDriftBanked;       // edge-drift bonus points
     public event Action<RunSummary> RunCompleted;
 
     // --- State machine hooks ---------------------------------------------
@@ -132,6 +137,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
             _hasLastCarPosition = false;
             _driftActive = false;
             _bankTimer = 0f;
+            _edgeDriftUsed = false;
             ClearNearMissTracking();
             return;
         }
@@ -150,6 +156,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
         _combo = 0;
         _driftActive = false;
         _hasLastCarPosition = false;
+        _edgeDriftUsed = false;
         if (lost > 0 || hadCombo > 0) DriftBroken?.Invoke(lost);
     }
 
@@ -158,6 +165,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
         ClearNearMissTracking();
         _driftActive = false;
         _hasLastCarPosition = false;
+        _edgeDriftUsed = false;
     }
 
     public void OnContnueAction(GameState previousState)
@@ -168,6 +176,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
         _combo = 0;
         _driftActive = false;
         _hasLastCarPosition = false;
+        _edgeDriftUsed = false;
         ClearNearMissTracking();
     }
 
@@ -214,6 +223,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
         _bestDrift = 0;
         _sparkTimer = 0f;
         _hasLastCarPosition = false;
+        _edgeDriftUsed = false;
         LastSummary = null;
         ClearNearMissTracking();
         if (Car.instance != null)
@@ -259,11 +269,14 @@ public class ScoreManager : MonoBehaviour, IGameStateController
             float angleFactor = Mathf.Clamp01(Mathf.InverseLerp(18f, 55f, angle));
             float maxSpeed = car.GetCarData() != null ? Mathf.Max(1f, car.GetCarData().MovementMaxSpeed) : 8f;
             float speedFactor = Mathf.Clamp01(car.movementSpeed / maxSpeed);
+            bool edge = car.EdgeDrifting;
+            if (edge) _edgeDriftUsed = true;
             float boostFactor = car.boosting ? 1.2f : 1f;
             float rate = BaseDriftScorePerSecond
                          * (0.65f + 0.55f * angleFactor)
                          * (0.75f + 0.35f * speedFactor)
                          * boostFactor
+                         * (edge ? EdgeDriftRateFactor : 1f)
                          * Multiplier;
             _pendingDrift += rate * dt;
 
@@ -281,6 +294,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
             {
                 _pendingDrift = 0f;
                 _bankTimer = 0f;
+                _edgeDriftUsed = false;
             }
         }
 
@@ -296,6 +310,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
             {
                 _combo = 0;
                 _chainTimer = 0f;
+                _edgeDriftUsed = false;
             }
         }
     }
@@ -303,30 +318,55 @@ public class ScoreManager : MonoBehaviour, IGameStateController
     private void BankDrift(Car car)
     {
         int points = Mathf.RoundToInt(_pendingDrift);
+        bool edge = _edgeDriftUsed;
+        _edgeDriftUsed = false;
         _pendingDrift = 0f;
         _bankTimer = 0f;
         _chainTimer = ChainHoldWindow;
         if (points <= 0 || points < MinBankPoints) return;
 
-        _bankedScore += points;
+        int bonus = edge ? EdgeDriftBankBonus : 0;
+        int total = points + bonus;
+        _bankedScore += total;
         _combo++;
         if (_combo > _maxCombo) _maxCombo = _combo;
-        if (points > _bestDrift) _bestDrift = points;
+        if (total > _bestDrift) _bestDrift = total;
 
-        DriftBanked?.Invoke(points, _combo);
-        Sfx.PlayBank(_combo);
+        DriftBanked?.Invoke(total, _combo);
+        if (edge)
+        {
+            EdgeDriftBanked?.Invoke(bonus);
+            Sfx.PlayEdgeBonus();
+        }
+        else
+        {
+            Sfx.PlayBank(_combo);
+        }
         JuiceSettings.HapticLight();
-        if (car != null)
+        Vector3 carPos = car != null ? car.transform.position : Vector3.zero;
+        if (JuiceFx.instance != null)
         {
-            if (JuiceFx.instance != null)
+            JuiceFx.instance.ScoreBank(carPos, edge ? JuiceFx.Cyan : JuiceFx.Gold, _combo);
+        }
+        if (CameraManager.instance != null)
+        {
+            float trauma = Mathf.Min(0.22f + _combo * 0.035f, 0.48f);
+            float zoom = 0.12f + Mathf.Min(_combo, 6) * 0.025f;
+            if (edge)
             {
-                JuiceFx.instance.ScoreBank(car.transform.position, JuiceFx.Gold, _combo);
+                trauma = Mathf.Min(trauma + 0.2f, 0.7f);
+                zoom += 0.08f;
             }
+            CameraManager.instance.AddTrauma(trauma, zoom);
         }
-        if (car != null && CameraManager.instance != null)
-        {
-            CameraManager.instance.AddTrauma(Mathf.Min(0.22f + _combo * 0.035f, 0.48f), 0.12f + Mathf.Min(_combo, 6) * 0.025f);
-        }
+    }
+
+    /// <summary>Adds the phase-up bonus to the banked score.</summary>
+    public void NotifyPhaseUp(int phase, int bonus)
+    {
+        if (!_runActive || _runFinished) return;
+        if (bonus <= 0) return;
+        _bankedScore += bonus;
     }
 
     private void EmitDriftSparks(Car car)
@@ -351,6 +391,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
         _chainTimer = 0f;
         _combo = 0;
         _driftActive = false;
+        _edgeDriftUsed = false;
         if (lost > 0 || hadCombo > 0) DriftBroken?.Invoke(lost);
     }
 
@@ -367,6 +408,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
         _combo = 0;
         _driftActive = false;
         _hasLastCarPosition = false;
+        _edgeDriftUsed = false;
         if (lost > 0 || hadCombo > 0) DriftBroken?.Invoke(lost);
     }
 
@@ -491,6 +533,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
         _runFinished = true;
         _runActive = false;
         _driftActive = false;
+        _edgeDriftUsed = false;
         // Unbanked drift points are never counted; only banked score, distance,
         // near-miss and refuel bonuses make up the final run score.
         _pendingDrift = 0f;

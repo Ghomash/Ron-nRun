@@ -375,6 +375,72 @@ public class JuiceFx : MonoBehaviour
         }
     }
 
+    /// <summary>Phase-up nitro rush burst: expanding cyan/gold rings and a forward jet of sparks.</summary>
+    public void PhaseRush(Vector2 position)
+    {
+        bool reduce = JuiceSettings.ReduceMotion;
+        Emit(position, Vector2.zero, Shape.Ring, WithAlpha(Cyan, 0.95f), 0.55f, 3.4f, 0.42f, 0f, 0f, 0f, 0f, 0f, SortingOrder + 1);
+        Emit(position, Vector2.zero, Shape.Ring, WithAlpha(Gold, 0.9f), 0.36f, 2.3f, 0.33f, 0f, 0f, 0f, 0f, 0f, SortingOrder + 1);
+        if (reduce)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 dir = RandomDirection();
+                Emit(position, dir * Random.Range(1.2f, 2.6f), Shape.Star, i % 2 == 0 ? Gold : Cyan,
+                    Random.Range(0.14f, 0.24f), 0f, 0.32f, 0f, 2.4f, Random.Range(0f, 360f), 180f);
+            }
+            return;
+        }
+
+        int radial = 14;
+        for (int i = 0; i < radial; i++)
+        {
+            float a = (i / (float)radial) * Mathf.PI * 2f + Random.Range(-0.12f, 0.12f);
+            Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            float speed = Random.Range(2.6f, 6.2f);
+            Shape shape = i % 3 == 0 ? Shape.Star : (i % 3 == 1 ? Shape.Circle : Shape.Diamond);
+            Color c = i % 4 == 0 ? White : (i % 2 == 0 ? Cyan : Gold);
+            Emit(position + dir * 0.15f, dir * speed, shape, c,
+                Random.Range(0.16f, 0.34f), 0.02f, Random.Range(0.34f, 0.62f),
+                gravity: 2.4f, drag: 1.8f, angle: Random.Range(0f, 360f), angularVelocity: Random.Range(-340f, 340f));
+        }
+        for (int i = 0; i < 10; i++)
+        {
+            float spread = Random.Range(-0.45f, 0.45f);
+            Vector2 dir = new Vector2(Mathf.Sin(spread), Mathf.Cos(spread));
+            Color c = i % 2 == 0 ? Cyan : White;
+            Emit(position + Random.insideUnitCircle * 0.3f, dir * Random.Range(5.5f, 10.5f), Shape.Circle, c,
+                Random.Range(0.12f, 0.24f), 0.02f, Random.Range(0.24f, 0.44f), gravity: 1.2f, drag: 2.4f);
+        }
+    }
+
+    /// <summary>Pothole impact: amber ring and kicking asphalt debris.</summary>
+    public void PotholeBurst(Vector2 position)
+    {
+        bool reduce = JuiceSettings.ReduceMotion;
+        Emit(position, Vector2.zero, Shape.Ring, WithAlpha(Amber, 0.9f), 0.45f, 2.8f, 0.36f, 0f, 0f, 0f, 0f, 0f, SortingOrder + 1);
+        Emit(position, Vector2.zero, Shape.Ring, WithAlpha(White, 0.7f), 0.25f, 1.4f, 0.22f, 0f, 0f, 0f, 0f, 0f, SortingOrder + 1);
+
+        int debris = reduce ? 8 : 24;
+        Color[] colors = { Amber, Gold, White, new Color(0.62f, 0.5f, 0.4f, 1f) };
+        for (int i = 0; i < debris; i++)
+        {
+            Vector2 dir = RandomDirection();
+            float speed = Random.Range(1.8f, 6.4f);
+            Shape shape = i % 3 == 0 ? Shape.Square : (i % 3 == 1 ? Shape.Diamond : Shape.Circle);
+            Color c = colors[i % colors.Length];
+            Emit(position + dir * Random.Range(0f, 0.35f), dir * speed, shape, c,
+                Random.Range(0.14f, 0.32f), Random.Range(0.02f, 0.08f), Random.Range(0.3f, 0.62f),
+                gravity: 8.5f, drag: 1.3f, angle: Random.Range(0f, 360f), angularVelocity: Random.Range(-520f, 520f));
+        }
+        for (int i = 0; i < (reduce ? 2 : 5); i++)
+        {
+            Vector2 dir = RandomDirection();
+            Emit(position, dir * Random.Range(1.2f, 3.2f), Shape.Star, WithAlpha(Gold, 1f),
+                Random.Range(0.14f, 0.24f), 0f, Random.Range(0.2f, 0.34f), 0f, 2.6f, Random.Range(0f, 360f), 200f);
+        }
+    }
+
     // --- Tick -------------------------------------------------------------
     private void Update()
     {

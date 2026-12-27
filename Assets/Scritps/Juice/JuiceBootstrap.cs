@@ -30,5 +30,6 @@ public static class JuiceBootstrap
         go.AddComponent<ScoreManager>();
         go.AddComponent<JuiceFx>();
         go.AddComponent<GameUi>();
+        go.AddComponent<PursuitDirector>();
     }
 }

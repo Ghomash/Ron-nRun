@@ -141,4 +141,28 @@ public static class Sfx
         PlayRaw("unlockChar", 0.85f, 1f, false);
         PlayRaw("gemSoundFX", 0.34f, 1.12f, false);
     }
+
+    public static void PlayPhaseUp()
+    {
+        PlayRaw("unlockChar", 0.72f, 1.04f, false);
+        PlayRaw("pop", 0.68f, 1.18f);
+    }
+
+    public static void PlayNitro()
+    {
+        PlayRaw("startGame", 0.5f, 1.14f, false);
+        PlayRaw("shield", 0.38f, 1.3f, false);
+    }
+
+    public static void PlayPothole()
+    {
+        PlayRaw("boom", 0.62f, 1.1f);
+        PlayRaw("wrongClick", 0.4f, 0.78f);
+    }
+
+    public static void PlayEdgeBonus()
+    {
+        PlayRaw("gemSoundFX", 0.42f, 1.24f, false);
+        PlayRaw("pop", 0.68f, 1.28f);
+    }
 }

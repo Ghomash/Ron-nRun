@@ -48,6 +48,17 @@ public class GameUi : MonoBehaviour, IGameStateController
     private const float BoostFadeRate = 2.4f;
     private const float ResultCountDuration = 0.9f;
 
+    // --- Phase / nitro / edge-drift presentation ---------------------------
+    private const float PhaseBannerEnter = 0.22f;
+    private const float PhaseBannerHold = 1.55f;
+    private const float PhaseBannerExit = 0.35f;
+    private const float PhaseBannerY = -232f;
+    private const float PhaseBannerWidth = 560f;
+    private const float PhaseBannerHeight = 104f;
+    private const int NitroLineCount = 20;
+    private const float NitroLineFadeIn = 5f;
+    private const float NitroLineFadeOut = 3.5f;
+
     // --- Confetti tuning ---------------------------------------------------
     private const int ConfettiPoolSize = 64;
     private const float ConfettiGravity = 480f;
@@ -98,6 +109,16 @@ public class GameUi : MonoBehaviour, IGameStateController
     private Image _fuelBarFillImage;
     private TextMeshProUGUI _fuelLabel;
 
+    // --- Phase card HUD ----------------------------------------------------
+    private RectTransform _phaseCardRect;
+    private TextMeshProUGUI _phaseLabelText;
+    private TextMeshProUGUI _phaseNameText;
+    private RectTransform _phaseBarFill;
+    private Image _phaseBarImage;
+    private float _phaseCardPunch;
+    private float _phaseRushBlend;
+    private int _shownPhase = -1;
+
     private float _shownScore;
     private int _lastScoreInt = -1;
     private int _lastPendingInt = -1;
@@ -118,11 +139,30 @@ public class GameUi : MonoBehaviour, IGameStateController
     private Image _fuelVignette;
     private Image _boostVignette;
     private Image _refuelVignette;
+    private Image _nitroVignette;
     private float _damageAlpha;
     private float _boostAlpha;
     private float _refuelAlpha;
+    private float _nitroVignetteAlpha;
     private readonly float[] _flashTimes = new float[MaxFlashesPerSecond];
     private int _flashCursor;
+
+    // --- Nitro speed lines --------------------------------------------------
+    private class NitroLineEntry
+    {
+        public RectTransform rt;
+        public Image image;
+        public Vector2 start;
+        public float length;
+        public float speed;
+        public float phase;
+        public float baseAlpha;
+        public Color tint;
+    }
+
+    private RectTransform _nitroLinesRoot;
+    private NitroLineEntry[] _nitroLines;
+    private float _nitroFxAlpha;
 
     // --- Menu overlay ------------------------------------------------------
     private RectTransform _menuRoot;
@@ -183,6 +223,13 @@ public class GameUi : MonoBehaviour, IGameStateController
     private CanvasGroup _unlockBannerGroup;
     private TextMeshProUGUI _unlockBannerName;
     private float _bannerTime = -1f;
+
+    // --- Phase banner -------------------------------------------------------
+    private RectTransform _phaseBannerRoot;
+    private CanvasGroup _phaseBannerGroup;
+    private TextMeshProUGUI _phaseBannerTitle;
+    private TextMeshProUGUI _phaseBannerSub;
+    private float _phaseBannerTime = -1f;
 
     // --- Modal state -------------------------------------------------------
     private ModalKind _activeModal = ModalKind.None;
@@ -394,6 +441,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         IsPaused = false;
 
         BuildCanvas();
+        BuildNitroLines();
         BuildHud();
         BuildMenuOverlay();
         BuildVignettes();
@@ -413,7 +461,14 @@ public class GameUi : MonoBehaviour, IGameStateController
             score.DriftBroken += HandleDriftBroken;
             score.NearMiss += HandleNearMiss;
             score.Refueled += HandleRefueled;
+            score.EdgeDriftBanked += HandleEdgeDriftBanked;
             score.RunCompleted += HandleRunFinished;
+        }
+        PursuitDirector director = PursuitDirector.instance;
+        if (director != null)
+        {
+            director.PhaseChanged += HandlePhaseChanged;
+            director.PotholeHit += HandlePotholeHit;
         }
         GameManager.OnMoneyChanged += HandleMoneyChanged;
         MissionControler.OnMissionsChanged += HandleMissionsChanged;
@@ -434,7 +489,14 @@ public class GameUi : MonoBehaviour, IGameStateController
             score.DriftBroken -= HandleDriftBroken;
             score.NearMiss -= HandleNearMiss;
             score.Refueled -= HandleRefueled;
+            score.EdgeDriftBanked -= HandleEdgeDriftBanked;
             score.RunCompleted -= HandleRunFinished;
+        }
+        PursuitDirector director = PursuitDirector.instance;
+        if (director != null)
+        {
+            director.PhaseChanged -= HandlePhaseChanged;
+            director.PotholeHit -= HandlePotholeHit;
         }
         GameManager.OnMoneyChanged -= HandleMoneyChanged;
         MissionControler.OnMissionsChanged -= HandleMissionsChanged;
@@ -461,9 +523,11 @@ public class GameUi : MonoBehaviour, IGameStateController
         UpdateModalAnimation(udt);
         UpdateHud(udt);
         UpdateVignettes(udt);
+        UpdateNitroLines(udt);
         UpdatePopups(udt);
         UpdateConfetti(udt);
         UpdateUnlockBanner(udt);
+        UpdatePhaseBanner(udt);
         UpdateShopBars(udt);
         UpdateShopAnimation(udt);
         UpdateShopAdFeedback(udt);
@@ -513,6 +577,18 @@ public class GameUi : MonoBehaviour, IGameStateController
         _lastDriftStatus = -1;
         _scorePunch = 0f;
         _driftCardPunch = 0f;
+        _phaseCardPunch = 0f;
+        _phaseRushBlend = 0f;
+        _shownPhase = -1;
+        _nitroFxAlpha = 0f;
+        _nitroVignetteAlpha = 0f;
+        _phaseBannerTime = -1f;
+        if (_phaseBannerRoot != null)
+        {
+            _phaseBannerRoot.gameObject.SetActive(false);
+            if (_phaseBannerGroup != null) _phaseBannerGroup.alpha = 0f;
+        }
+        if (_nitroLinesRoot != null) _nitroLinesRoot.gameObject.SetActive(false);
         _lowFuelLatched = false;
         _damageAlpha = 0f;
         _boostAlpha = 0f;
@@ -539,6 +615,21 @@ public class GameUi : MonoBehaviour, IGameStateController
         if (_goGroup != null) _goGroup.alpha = 0f;
         if (_goGlow != null) SetImageAlpha(_goGlow, 0f);
         if (_hintGroup != null) _hintGroup.alpha = 0f;
+        StopPhaseBanner();
+        _nitroFxAlpha = 0f;
+        if (_nitroLinesRoot != null) _nitroLinesRoot.gameObject.SetActive(false);
+        _nitroVignetteAlpha = 0f;
+        SetImageAlpha(_nitroVignette, 0f);
+    }
+
+    private void StopPhaseBanner()
+    {
+        _phaseBannerTime = -1f;
+        if (_phaseBannerRoot != null)
+        {
+            _phaseBannerRoot.gameObject.SetActive(false);
+            if (_phaseBannerGroup != null) _phaseBannerGroup.alpha = 0f;
+        }
     }
 
     public void OnInitializeAction(GameState previousState) { }
@@ -588,7 +679,11 @@ public class GameUi : MonoBehaviour, IGameStateController
         _pauseButton.gameObject.SetActive(false);
     }
 
-    public void OnContnueAction(GameState previousState) { }
+    public void OnContnueAction(GameState previousState)
+    {
+        StopRunIntro();
+        StopPhaseBanner();
+    }
 
     public void OnFinishAction(GameState previousState)
     {
@@ -605,6 +700,7 @@ public class GameUi : MonoBehaviour, IGameStateController
     {
         ForceUnpause();
         HideModal();
+        StopRunIntro();
     }
 
     private void ForceUnpause()
@@ -781,6 +877,38 @@ public class GameUi : MonoBehaviour, IGameStateController
         _fuelPulse = 1f;
         _refuelAlpha = 1f;
         if (_fuelBarFillImage != null) _fuelBarFillImage.color = UiPalette.Green;
+    }
+
+    private void HandleEdgeDriftBanked(int bonus)
+    {
+        _driftCardPunch = 1f;
+        ShowPopup("EDGE DRIFT  +" + bonus.ToString(CultureInfo.InvariantCulture), UiPalette.Cyan,
+            CarWorldPosition() + Vector3.up * 1.2f, 25f, 1.15f, false);
+    }
+
+    private void HandlePhaseChanged(int phase, int bonus)
+    {
+        _scorePunch = 1f;
+        _phaseCardPunch = 1f;
+        if (_phaseBannerRoot != null)
+        {
+            _phaseBannerTitle.text = "PHASE " + phase.ToString(CultureInfo.InvariantCulture)
+                + " • " + PursuitDirector.PhaseName(phase);
+            _phaseBannerSub.text = "NITRO RUSH!  +" + bonus.ToString(CultureInfo.InvariantCulture) + " BONUS";
+            _phaseBannerRoot.gameObject.SetActive(true);
+            _phaseBannerRoot.SetAsLastSibling();
+            _phaseBannerTime = 0f;
+            _phaseBannerGroup.alpha = 0f;
+            _phaseBannerRoot.anchoredPosition = new Vector2(0f, PhaseBannerY + 30f);
+        }
+        EmitConfetti(JuiceSettings.ReduceMotion ? 8 : 28);
+    }
+
+    private void HandlePotholeHit(Vector2 hitPoint)
+    {
+        Vector3 world = new Vector3(hitPoint.x, hitPoint.y, 0f) + Vector3.up * 0.95f;
+        ShowPopup("POLICE CLOSING IN!", UiPalette.Red, world, 24f, 1.2f, true);
+        PulseDamage();
     }
 
     private void HandleRunFinished(RunSummary summary)
@@ -1211,6 +1339,90 @@ public class GameUi : MonoBehaviour, IGameStateController
     // =======================================================================
     //  HUD
     // =======================================================================
+    private void BuildNitroLines()
+    {
+        if (_safeArea == null) return;
+        _nitroLinesRoot = Ui.Rect("NitroLines", _safeArea);
+        _nitroLinesRoot.Stretch();
+        _nitroLinesRoot.SetAsFirstSibling();
+
+        _nitroLines = new NitroLineEntry[NitroLineCount];
+        for (int i = 0; i < NitroLineCount; i++)
+        {
+            bool white = i % 3 == 0;
+            Color tint = white ? new Color(1f, 1f, 1f, 1f) : new Color(0.36f, 0.9f, 1f, 1f);
+            float width = UnityEngine.Random.Range(2f, 5f);
+            float length = UnityEngine.Random.Range(90f, 230f);
+            RectTransform rt = Anchor(_nitroLinesRoot, "Streak_" + i, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(width, length));
+            Image image = Ui.AddImage(rt, UiSprites.White, new Color(tint.r, tint.g, tint.b, 0f), false, Image.Type.Simple);
+            Vector2 start = new Vector2(UnityEngine.Random.Range(-330f, 330f), UnityEngine.Random.Range(-1260f, 40f));
+            rt.anchoredPosition = start;
+            rt.gameObject.SetActive(false);
+            _nitroLines[i] = new NitroLineEntry
+            {
+                rt = rt,
+                image = image,
+                start = start,
+                length = length,
+                speed = UnityEngine.Random.Range(1.9f, 3.3f),
+                phase = UnityEngine.Random.value,
+                baseAlpha = UnityEngine.Random.Range(0.12f, 0.28f),
+                tint = tint
+            };
+        }
+        DisableRaycasts(_nitroLinesRoot.gameObject);
+        _nitroLinesRoot.gameObject.SetActive(false);
+    }
+
+    private void UpdateNitroLines(float udt)
+    {
+        if (_nitroLinesRoot == null || _nitroLines == null) return;
+
+        PursuitDirector director = PursuitDirector.instance;
+        bool rushing = director != null && director.IsRushActive && !IsPaused
+            && GameManager.gameState == GameState.Play;
+        float target = rushing ? 1f : 0f;
+        float rate = rushing ? NitroLineFadeIn : NitroLineFadeOut;
+        _nitroFxAlpha = Mathf.MoveTowards(_nitroFxAlpha, target, rate * udt);
+
+        if (_nitroFxAlpha <= 0.001f)
+        {
+            if (_nitroLinesRoot.gameObject.activeSelf) _nitroLinesRoot.gameObject.SetActive(false);
+            return;
+        }
+        if (!_nitroLinesRoot.gameObject.activeSelf) _nitroLinesRoot.gameObject.SetActive(true);
+
+        bool reduce = JuiceSettings.ReduceMotion;
+        for (int i = 0; i < _nitroLines.Length; i++)
+        {
+            NitroLineEntry line = _nitroLines[i];
+            if (line == null || line.rt == null || line.image == null) continue;
+
+            float alpha;
+            if (reduce)
+            {
+                line.rt.anchoredPosition = line.start;
+                line.rt.sizeDelta = new Vector2(line.rt.sizeDelta.x, line.length);
+                alpha = line.baseAlpha * _nitroFxAlpha;
+            }
+            else
+            {
+                float p = line.phase + line.speed * udt;
+                if (p >= 1f) p -= 1f;
+                line.phase = p;
+                float y = 50f - p * 1380f;
+                float x = line.start.x + Mathf.Sin((p + line.speed) * 7f) * 8f;
+                line.rt.anchoredPosition = new Vector2(x, y);
+                float stretch = 0.7f + 0.6f * Mathf.Sin(p * Mathf.PI);
+                line.rt.sizeDelta = new Vector2(line.rt.sizeDelta.x, line.length * stretch);
+                alpha = line.baseAlpha * _nitroFxAlpha * Mathf.Sin(p * Mathf.PI);
+            }
+            if (!line.rt.gameObject.activeSelf) line.rt.gameObject.SetActive(true);
+            line.image.color = new Color(line.tint.r, line.tint.g, line.tint.b, Mathf.Clamp01(alpha));
+        }
+    }
+
     private void BuildHud()
     {
         _hudRoot = Ui.Rect("Hud", _safeArea);
@@ -1223,6 +1435,18 @@ public class GameUi : MonoBehaviour, IGameStateController
         PlaceTL(scoreLabel.rectTransform, 90f, -10f, 110f, 22f);
         _scoreDigits = Ui.Text(_scoreCardRect, "Digits", "0", 46f, UiPalette.Text, TextAlignmentOptions.Right, true);
         PlaceTL(_scoreDigits.rectTransform, 88f, -30f, 178f, 54f);
+
+        // --- Phase card (under the score card) ------------------------------
+        _phaseCardRect = Ui.Card(_hudRoot, "PhaseCard", new Color(0.055f, 0.07f, 0.13f, 0.86f), UiPalette.Border, 2f);
+        PlaceTC(_phaseCardRect, 0f, -204f, 280f, 58f);
+        _phaseLabelText = Ui.Text(_phaseCardRect, "PhaseLabel", "PHASE 1/8", 16f, UiPalette.Text, TextAlignmentOptions.Left, false, true);
+        PlaceTL(_phaseLabelText.rectTransform, 16f, -7f, 122f, 22f);
+        _phaseNameText = Ui.Text(_phaseCardRect, "PhaseName", "WARM-UP", 16f, UiPalette.Cyan, TextAlignmentOptions.Right, false, true);
+        PlaceTL(_phaseNameText.rectTransform, 118f, -7f, 146f, 22f);
+        RectTransform phaseTrack = NewTL(_phaseCardRect, "PhaseTrack", 16f, -36f, 248f, 10f);
+        Ui.AddPanel(phaseTrack, new Color(1f, 1f, 1f, 0.1f), false, true);
+        _phaseBarFill = SetupBarFill(phaseTrack, "Fill", UiPalette.Cyan);
+        _phaseBarImage = _phaseBarFill.GetComponent<Image>();
 
         // --- Drift card (left column below the speed gauge) ------------------
         _driftCardRect = Ui.Card(_hudRoot, "DriftCard", new Color(0.055f, 0.07f, 0.13f, 0.86f), UiPalette.Border, 2f);
@@ -1358,6 +1582,38 @@ public class GameUi : MonoBehaviour, IGameStateController
         float scoreScale = 1f + (JuiceSettings.ReduceMotion ? 0f : 0.12f * _scorePunch);
         _scoreDigits.rectTransform.localScale = Vector3.one * scoreScale;
 
+        // --- Phase card ----------------------------------------------------
+        PursuitDirector director = PursuitDirector.instance;
+        ScoreManager scoreForPhase = score;
+        int phase = director != null
+            ? director.Phase
+            : (scoreForPhase != null ? PursuitDirector.PhaseForDistance(scoreForPhase.DistanceMeters) : 1);
+        if (phase != _shownPhase)
+        {
+            _shownPhase = phase;
+            if (_phaseLabelText != null)
+                _phaseLabelText.text = "PHASE " + phase.ToString(CultureInfo.InvariantCulture) + "/" + PursuitDirector.MaxPhase.ToString(CultureInfo.InvariantCulture);
+            if (_phaseNameText != null)
+                _phaseNameText.text = PursuitDirector.PhaseName(phase);
+        }
+        float phaseMeters = scoreForPhase != null ? scoreForPhase.DistanceMeters : 0f;
+        SetBarFill(_phaseBarFill, PursuitDirector.PhaseProgress(phaseMeters));
+        bool rush = director != null && director.IsRushActive;
+        _phaseRushBlend = Mathf.MoveTowards(_phaseRushBlend, rush ? 1f : 0f, udt * 6f);
+        _phaseCardPunch *= Mathf.Exp(-PunchDecayRate * udt);
+        if (_phaseCardRect != null)
+        {
+            float phasePulse = rush && !JuiceSettings.ReduceMotion
+                ? 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 12f)
+                : 1f;
+            float phaseScale = 1f + (JuiceSettings.ReduceMotion ? 0f : 0.055f * _phaseCardPunch + 0.035f * _phaseRushBlend * phasePulse);
+            _phaseCardRect.localScale = Vector3.one * phaseScale;
+        }
+        Color phaseAccent = rush ? UiPalette.Gold : UiPalette.Cyan;
+        if (_phaseBarImage != null) _phaseBarImage.color = phaseAccent;
+        if (_phaseNameText != null) _phaseNameText.color = phaseAccent;
+        if (_phaseLabelText != null) _phaseLabelText.color = rush ? Color.Lerp(UiPalette.Text, UiPalette.Gold, _phaseRushBlend) : UiPalette.Text;
+
         // --- Drift card ----------------------------------------------------
         if (score != null)
         {
@@ -1390,6 +1646,8 @@ public class GameUi : MonoBehaviour, IGameStateController
             float chainFill = score.ChainFill;
             int status;
             if (_driftCardPunch > 0.3f) status = 4;
+            else if (car != null && car.EdgeBoosted) status = 6;
+            else if (car != null && car.EdgeDrifting) status = 5;
             else if (driftActive) status = 0;
             else if (pending >= 8 && bankFill > 0f) status = 1;
             else if (combo > 0 && chainFill > 0f) status = 2;
@@ -1404,6 +1662,8 @@ public class GameUi : MonoBehaviour, IGameStateController
                     case 1: _driftStatusText.text = "BANKING..."; _driftStatusText.color = UiPalette.Gold; break;
                     case 2: _driftStatusText.text = "CHAIN READY"; _driftStatusText.color = UiPalette.Cyan; break;
                     case 4: _driftStatusText.text = "CHAIN BROKEN"; _driftStatusText.color = UiPalette.Red; break;
+                    case 5: _driftStatusText.text = "EDGE DRIFT"; _driftStatusText.color = UiPalette.Cyan; break;
+                    case 6: _driftStatusText.text = "EDGE BOOST"; _driftStatusText.color = UiPalette.Gold; break;
                     default: _driftStatusText.text = "NO CHAIN"; _driftStatusText.color = UiPalette.Muted; break;
                 }
             }
@@ -1661,6 +1921,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         _fuelVignette = CreateVignetteImage("FuelVignette", UiPalette.Amber);
         _boostVignette = CreateVignetteImage("BoostVignette", UiPalette.Cyan);
         _refuelVignette = CreateVignetteImage("RefuelVignette", UiPalette.Green);
+        _nitroVignette = CreateVignetteImage("NitroVignette", UiPalette.Cyan);
     }
 
     private static void SetImageAlpha(Image image, float alpha)
@@ -1702,6 +1963,13 @@ public class GameUi : MonoBehaviour, IGameStateController
         _fuelAlpha = Mathf.Lerp(_fuelAlpha, target, 1f - Mathf.Exp(-4f * udt));
         if (_fuelAlpha < 0.005f) _fuelAlpha = 0f;
         SetImageAlpha(_fuelVignette, _fuelAlpha);
+
+        PursuitDirector director = PursuitDirector.instance;
+        bool rushing = director != null && director.IsRushActive && !IsPaused
+            && GameManager.gameState == GameState.Play;
+        _nitroVignetteAlpha = Mathf.MoveTowards(_nitroVignetteAlpha, rushing ? 1f : 0f, 5f * udt);
+        float nitroPulse = JuiceSettings.ReduceMotion ? 0.5f : 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 10f);
+        SetImageAlpha(_nitroVignette, _nitroVignetteAlpha * (0.13f + 0.09f * nitroPulse));
     }
 
     // =======================================================================
@@ -1892,6 +2160,39 @@ public class GameUi : MonoBehaviour, IGameStateController
         PlaceTC(_unlockBannerName.rectTransform, 0f, -50f, 520f, 52f);
         DisableRaycasts(_unlockBannerRoot.gameObject);
         _unlockBannerRoot.gameObject.SetActive(false);
+
+        _phaseBannerRoot = Ui.Card(_fxLayer, "PhaseBanner", new Color(0.06f, 0.085f, 0.16f, 0.97f), UiPalette.Gold, 2.5f);
+        PlaceTC(_phaseBannerRoot, 0f, PhaseBannerY, PhaseBannerWidth, PhaseBannerHeight);
+        _phaseBannerGroup = _phaseBannerRoot.gameObject.AddComponent<CanvasGroup>();
+        _phaseBannerGroup.alpha = 0f;
+        _phaseBannerGroup.interactable = false;
+        _phaseBannerGroup.blocksRaycasts = false;
+        AddArt(_phaseBannerRoot, "star_gold", new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-238f, -30f), new Vector2(26f, 26f));
+        AddArt(_phaseBannerRoot, "star_gold", new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(238f, -30f), new Vector2(26f, 26f));
+        _phaseBannerTitle = Ui.Text(_phaseBannerRoot, "Title", "", 28f, UiPalette.Gold, TextAlignmentOptions.Center, false, true);
+        PlaceTC(_phaseBannerTitle.rectTransform, 0f, -12f, 520f, 40f);
+        _phaseBannerSub = Ui.Text(_phaseBannerRoot, "Sub", "", 21f, UiPalette.Cyan, TextAlignmentOptions.Center, false, true);
+        PlaceTC(_phaseBannerSub.rectTransform, 0f, -54f, 520f, 30f);
+        DisableRaycasts(_phaseBannerRoot.gameObject);
+        _phaseBannerRoot.gameObject.SetActive(false);
+    }
+
+    private void UpdatePhaseBanner(float udt)
+    {
+        if (_phaseBannerTime < 0f || _phaseBannerRoot == null) return;
+        _phaseBannerTime += udt;
+        float enter = Mathf.Clamp01(_phaseBannerTime / PhaseBannerEnter);
+        float exit = Mathf.Clamp01((_phaseBannerTime - (PhaseBannerEnter + PhaseBannerHold)) / PhaseBannerExit);
+        float ease = 1f - Mathf.Pow(1f - enter, 3f);
+        _phaseBannerGroup.alpha = ease * (1f - exit);
+        _phaseBannerRoot.anchoredPosition = new Vector2(0f, PhaseBannerY + (1f - ease) * 30f);
+        float scale = JuiceSettings.ReduceMotion ? 1f : Mathf.Lerp(0.86f, 1f, ease) * (1f - 0.06f * exit);
+        _phaseBannerRoot.localScale = Vector3.one * scale;
+        if (exit >= 1f)
+        {
+            _phaseBannerTime = -1f;
+            _phaseBannerRoot.gameObject.SetActive(false);
+        }
     }
 
     private void EmitConfetti(int count)

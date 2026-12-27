@@ -9,27 +9,48 @@ public class Police : MonoBehaviour
     [SerializeField] private float movemetAcceleration = 2500;
     [SerializeField] private float movementMaxSpeed = 7;
 
+    private const float PressureSpeedBonus = 4.2f;
+    private const float PressureAccelFactor = 0.55f;
+    private const float MaxPoliceSpeed = 40f;
+
     private int followPointIndex = -1;
     private Vector2 followPoint = Vector2.zero;
     private Vector2Int cc = Vector2Int.left;
+
+    public void SnapTowards(Vector2 target, float maxDelta)
+    {
+        if (maxDelta <= 0f) return;
+        Vector2 current = rigidbody != null ? rigidbody.position : (Vector2)transform.position;
+        Vector2 next = Vector2.MoveTowards(current, target, maxDelta);
+        if (rigidbody != null) rigidbody.position = next;
+        transform.position = new Vector3(next.x, next.y, transform.position.z);
+        followPointIndex = -1;
+        followPoint = target;
+    }
 
     private Vector2 offset; //test
     private void Start()
     {
         offset = new Vector2(Random.Range(-1f, 1f), 0);
-        RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
-        RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
-        RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
-        RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
-        RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
-        RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
+        RoadCreator road = RoadCreator.instance;
+        if (road == null) return;
+        for (int i = 0; i < 6; i++) road.GetNearestPoint(transform.position, ref cc);
     }
 
     private void FixedUpdate()
     {
-        followPoint = Car.instance.GetNearestPoint(transform.position, ref followPointIndex);
-        rigidbody.AddForce((followPoint - (Vector2)transform.position).normalized * movemetAcceleration * Time.fixedDeltaTime);
-        rigidbody.linearVelocity = Vector2.ClampMagnitude(rigidbody.linearVelocity, movementMaxSpeed);
+        if (rigidbody == null) return;
+        Car car = Car.instance;
+        if (car == null) return;
+
+        followPoint = car.GetNearestPoint(transform.position, ref followPointIndex);
+        float pressure = PoliceCenter.instance != null ? Mathf.Clamp01(PoliceCenter.instance.Pressure) : 0f;
+        float maxSpeed = Mathf.Min(MaxPoliceSpeed, movementMaxSpeed + pressure * PressureSpeedBonus);
+        float acceleration = movemetAcceleration * (1f + pressure * PressureAccelFactor);
+
+        Vector2 toTarget = followPoint - (Vector2)transform.position;
+        rigidbody.AddForce(toTarget.normalized * acceleration * Time.fixedDeltaTime);
+        rigidbody.linearVelocity = Vector2.ClampMagnitude(rigidbody.linearVelocity, maxSpeed);
         return;
 
         //followPoint = RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
@@ -86,7 +107,7 @@ public class Police : MonoBehaviour
     
     private void OnDestroy()
     {
-        PoliceCenter.instance.I_AM_DEAD(this);
+        if (PoliceCenter.instance != null) PoliceCenter.instance.I_AM_DEAD(this);
     }
 #if UNITY_EDITOR
     private void OnDrawGizmos()
