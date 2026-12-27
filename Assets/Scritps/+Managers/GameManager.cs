@@ -12,6 +12,14 @@ public class GameManager : MonoBehaviour
     private static Action<GameState> OnInitialize, OnMenu, OnPlay, OnWaitForLose, OnShowAd, OnContnue, OnFinish, OnRestart;
 
     [SerializeField] private Car[] carsPrefabs;
+    [SerializeField] private Sprite[] garageIcons;
+
+    public Sprite GarageIcon(int row, CarData data)
+    {
+        if (row == 2) return data.SteeringWheelSprite;
+        int index = row > 2 ? row - 1 : row;
+        return garageIcons != null && index < garageIcons.Length ? garageIcons[index] : null;
+    }
 
     private static int _money = 0;
     public static int money

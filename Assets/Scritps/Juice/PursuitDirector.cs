@@ -14,7 +14,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
     public const int MaxPhase = 8;
     public const int PotholePhase = 2;
     public const float RushDuration = 3f;
-    public const float RushDecaySeconds = 0.75f;
+    public const float RushDecaySeconds = 1.5f;
     public const float RushSpeedMultiplier = 1.75f;
 
     private const float PotholeWindow = 5f;
@@ -52,6 +52,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
 
     public int Phase => _phaseIndex + 1;
     public int PhaseIndex => _phaseIndex;
+    public float RushRemaining => _rushTimer;
     public bool IsRushActive => _rushTimer > 0f;
     public bool IsPhaseAutopilot => _rushTimer > 0f || (Car.instance != null && Car.instance.IsPhaseAutopilot);
     public int PotholeHeatCount => _potholeHits;

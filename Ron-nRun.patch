@@ -1,0 +1,1472 @@
+diff --git a/AGENTS.md b/AGENTS.md
+new file mode 100644
+index 0000000..1b1c876
+--- /dev/null
++++ b/AGENTS.md
+@@ -0,0 +1,8 @@
++# Ron-nRun development
++
++- At the start of a task, read [development memory](docs/development-memory.md). Confirm the checkout and working tree with Git. Follow the source and serialized assets when they differ from historical notes.
++- Start gameplay investigation in `Assets/Scenes/MainLevel.unity`, the enabled build scene. Keep the project's recorded Unity version and existing pipelines unless the task calls for changing them.
++- Preserve Unity `.meta` files and serialized references when moving or renaming assets. The directory spelling `Assets/Scritps` and names such as `GameState.Contnue` appear in the existing project.
++- Use the relevant game-development or Unity skill when available. The project memory includes upstream references and is usable in a fresh checkout without locally installed skills.
++- At the end of a substantive development task, update the affected current-state notes and add a short handoff entry in the memory with the change, rationale, verification and outstanding work. Record any newly agreed product decisions there. Keep user preferences that matter to the project in this repo.
++- Record the actual verification level. Keep credentials, signing files, local saves, transient logs and private conversation details out of the memory.
+diff --git a/Assets/Prefabs/Car Variants/Car Variant 5.prefab b/Assets/Prefabs/Car Variants/Car Variant 5.prefab
+new file mode 100644
+index 0000000..f931ddf
+--- /dev/null
++++ b/Assets/Prefabs/Car Variants/Car Variant 5.prefab	
+@@ -0,0 +1,119 @@
++%YAML 1.1
++%TAG !u! tag:unity3d.com,2011:
++--- !u!1001 &3107081233358359879
++PrefabInstance:
++  m_ObjectHideFlags: 0
++  serializedVersion: 2
++  m_Modification:
++    m_TransformParent: {fileID: 0}
++    m_Modifications:
++    - target: {fileID: 1247007964591797406, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_Name
++      value: Car Variant 5
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.carSprite
++      value:
++      objectReference: {fileID: 21300000, guid: 9aab5e576db8e8a449f7085f7c2ec1b0,
++        type: 3}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.steeringWheelSprite
++      value:
++      objectReference: {fileID: -3096322433412787940, guid: 2b966833f837937499aacf6afa8934c4,
++        type: 3}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.priceCoin
++      value: 650
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.isUnlock
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.mass
++      value: 2.4
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.movementMaxSpeed
++      value: 8.2
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.movemetAcceleration
++      value: 3100
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.rotationMaxSpeed
++      value: 380
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797400, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_Sprite
++      value:
++      objectReference: {fileID: 21300000, guid: 9aab5e576db8e8a449f7085f7c2ec1b0,
++        type: 3}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.z
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.z
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.w
++      value: 1
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_RootOrder
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.z
++      value: 0
++      objectReference: {fileID: 0}
++    m_RemovedComponents: []
++  m_SourcePrefab: {fileID: 100100000, guid: 29909dbb1ff41d74484a0b0f46af9091, type: 3}
+diff --git a/Assets/Prefabs/Car Variants/Car Variant 5.prefab.meta b/Assets/Prefabs/Car Variants/Car Variant 5.prefab.meta
+new file mode 100644
+index 0000000..f4bd1d9
+--- /dev/null
++++ b/Assets/Prefabs/Car Variants/Car Variant 5.prefab.meta	
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 7e89c506dadc4f2b9bfa31318a27a86b
++PrefabImporter:
++  externalObjects: {}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/Assets/Prefabs/Car Variants/Car Variant 6.prefab b/Assets/Prefabs/Car Variants/Car Variant 6.prefab
+new file mode 100644
+index 0000000..7200524
+--- /dev/null
++++ b/Assets/Prefabs/Car Variants/Car Variant 6.prefab	
+@@ -0,0 +1,119 @@
++%YAML 1.1
++%TAG !u! tag:unity3d.com,2011:
++--- !u!1001 &3107081233358359879
++PrefabInstance:
++  m_ObjectHideFlags: 0
++  serializedVersion: 2
++  m_Modification:
++    m_TransformParent: {fileID: 0}
++    m_Modifications:
++    - target: {fileID: 1247007964591797406, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_Name
++      value: Car Variant 6
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.carSprite
++      value:
++      objectReference: {fileID: 21300000, guid: 0ddab745794c2954f858051aba0e93a3,
++        type: 3}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.steeringWheelSprite
++      value:
++      objectReference: {fileID: 4267986103134748680, guid: 2b966833f837937499aacf6afa8934c4,
++        type: 3}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.priceCoin
++      value: 850
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.isUnlock
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.mass
++      value: 3.8
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.movementMaxSpeed
++      value: 9.4
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.movemetAcceleration
++      value: 4200
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.rotationMaxSpeed
++      value: 275
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797400, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_Sprite
++      value:
++      objectReference: {fileID: 21300000, guid: 0ddab745794c2954f858051aba0e93a3,
++        type: 3}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.z
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.z
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.w
++      value: 1
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_RootOrder
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.z
++      value: 0
++      objectReference: {fileID: 0}
++    m_RemovedComponents: []
++  m_SourcePrefab: {fileID: 100100000, guid: 29909dbb1ff41d74484a0b0f46af9091, type: 3}
+diff --git a/Assets/Prefabs/Car Variants/Car Variant 6.prefab.meta b/Assets/Prefabs/Car Variants/Car Variant 6.prefab.meta
+new file mode 100644
+index 0000000..4642e58
+--- /dev/null
++++ b/Assets/Prefabs/Car Variants/Car Variant 6.prefab.meta	
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: ea4414ba695f4a6cb3f4ab2593216713
++PrefabImporter:
++  externalObjects: {}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/Assets/Prefabs/Car Variants/Car Variant 7.prefab b/Assets/Prefabs/Car Variants/Car Variant 7.prefab
+new file mode 100644
+index 0000000..b5799ff
+--- /dev/null
++++ b/Assets/Prefabs/Car Variants/Car Variant 7.prefab	
+@@ -0,0 +1,119 @@
++%YAML 1.1
++%TAG !u! tag:unity3d.com,2011:
++--- !u!1001 &3107081233358359879
++PrefabInstance:
++  m_ObjectHideFlags: 0
++  serializedVersion: 2
++  m_Modification:
++    m_TransformParent: {fileID: 0}
++    m_Modifications:
++    - target: {fileID: 1247007964591797406, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_Name
++      value: Car Variant 7
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.carSprite
++      value:
++      objectReference: {fileID: 21300000, guid: 03f94b0f2e93bc74ab93483fec88f012,
++        type: 3}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.steeringWheelSprite
++      value:
++      objectReference: {fileID: -7137625558218077417, guid: 2b966833f837937499aacf6afa8934c4,
++        type: 3}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.priceCoin
++      value: 1000
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.isUnlock
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.mass
++      value: 3.2
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.movementMaxSpeed
++      value: 9
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.movemetAcceleration
++      value: 3900
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797407, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: carData.rotationMaxSpeed
++      value: 330
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797400, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_Sprite
++      value:
++      objectReference: {fileID: 21300000, guid: 03f94b0f2e93bc74ab93483fec88f012,
++        type: 3}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalPosition.z
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.z
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalRotation.w
++      value: 1
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_RootOrder
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.x
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.y
++      value: 0
++      objectReference: {fileID: 0}
++    - target: {fileID: 1247007964591797401, guid: 29909dbb1ff41d74484a0b0f46af9091,
++        type: 3}
++      propertyPath: m_LocalEulerAnglesHint.z
++      value: 0
++      objectReference: {fileID: 0}
++    m_RemovedComponents: []
++  m_SourcePrefab: {fileID: 100100000, guid: 29909dbb1ff41d74484a0b0f46af9091, type: 3}
+diff --git a/Assets/Prefabs/Car Variants/Car Variant 7.prefab.meta b/Assets/Prefabs/Car Variants/Car Variant 7.prefab.meta
+new file mode 100644
+index 0000000..c4d2530
+--- /dev/null
++++ b/Assets/Prefabs/Car Variants/Car Variant 7.prefab.meta	
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 0ad79f33260244dd9322e98cbff52913
++PrefabImporter:
++  externalObjects: {}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/Assets/Scenes/MainLevel.unity b/Assets/Scenes/MainLevel.unity
+index 82a7d86..74a599e 100644
+--- a/Assets/Scenes/MainLevel.unity
++++ b/Assets/Scenes/MainLevel.unity
+@@ -6159,6 +6159,14 @@ MonoBehaviour:
+   - {fileID: 4202090210836101592, guid: 9e4d79aa8c08da244b392d3e53fe06af, type: 3}
+   - {fileID: 4202090210836101592, guid: 3d4c8a16855881c44ae9b9a2d22372ef, type: 3}
+   - {fileID: 4202090210836101592, guid: 238a368c920bbc84ea9d2c76cae1ee9b, type: 3}
++  - {fileID: 4202090210836101592, guid: 7e89c506dadc4f2b9bfa31318a27a86b, type: 3}
++  - {fileID: 4202090210836101592, guid: ea4414ba695f4a6cb3f4ab2593216713, type: 3}
++  - {fileID: 4202090210836101592, guid: 0ad79f33260244dd9322e98cbff52913, type: 3}
++  garageIcons:
++  - {fileID: 21300000, guid: 2654a0b44e5f1364baeedfa360eef141, type: 3}
++  - {fileID: 21300000, guid: 5d556e9a0750dc74b9408f7b9eac9d5e, type: 3}
++  - {fileID: 21300000, guid: 3b25abebf4e91134db0aa7ed6be0e989, type: 3}
++  - {fileID: 21300000, guid: 576ba17aec3310346900b164f5416770, type: 3}
+ --- !u!4 &995851115
+ Transform:
+   m_ObjectHideFlags: 0
+diff --git a/Assets/Scritps/+Managers/GameManager.cs b/Assets/Scritps/+Managers/GameManager.cs
+index cc6edcd..9301162 100644
+--- a/Assets/Scritps/+Managers/GameManager.cs
++++ b/Assets/Scritps/+Managers/GameManager.cs
+@@ -12,6 +12,14 @@ public class GameManager : MonoBehaviour
+     private static Action<GameState> OnInitialize, OnMenu, OnPlay, OnWaitForLose, OnShowAd, OnContnue, OnFinish, OnRestart;
+ 
+     [SerializeField] private Car[] carsPrefabs;
++    [SerializeField] private Sprite[] garageIcons;
++
++    public Sprite GarageIcon(int row, CarData data)
++    {
++        if (row == 2) return data.SteeringWheelSprite;
++        int index = row > 2 ? row - 1 : row;
++        return garageIcons != null && index < garageIcons.Length ? garageIcons[index] : null;
++    }
+ 
+     private static int _money = 0;
+     public static int money
+diff --git a/Assets/Scritps/+Managers/MenuManager.cs b/Assets/Scritps/+Managers/MenuManager.cs
+index 66e3607..5b58379 100644
+--- a/Assets/Scritps/+Managers/MenuManager.cs
++++ b/Assets/Scritps/+Managers/MenuManager.cs
+@@ -34,6 +34,8 @@ public class MenuManager : MonoBehaviour ,IGameStateController
+     private void Start()
+     {
+         UpdateMoneyText();
++        if (streeringWheelImage != null && Car.instance != null)
++            streeringWheelImage.sprite = Car.instance.GetStreeringWheelSprite();
+ 
+         if (carDetails != null && GameManager.instance != null)
+         {
+@@ -127,21 +129,21 @@ public class MenuManager : MonoBehaviour ,IGameStateController
+     }
+     public void SelectCar(int index)
+     {
+-        if (carDetails == null || index < 0 || index >= carDetails.Length) return;
+-        if (index != GameManager.selectedCarIndex)
++        CarData data = GameManager.instance.GetCarData(index);
++        if (data == null || !data.IsUnlock) return;
++        int previous = GameManager.selectedCarIndex;
++        if (index != previous)
+         {
+-            if (carDetails[GameManager.selectedCarIndex] != null) carDetails[GameManager.selectedCarIndex].Deselect();
++            if (carDetails != null && previous >= 0 && previous < carDetails.Length && carDetails[previous] != null)
++                carDetails[previous].Deselect();
+             GameManager.instance.SetSelectCarIndex(index);
+-            if (streeringWheelImage != null && carDetails[index] != null && carDetails[index].carData != null)
+-            {
+-                streeringWheelImage.sprite = carDetails[index].carData.SteeringWheelSprite;
+-            }
+             if (animator != null) animator.SetTrigger("SelectCar");
+         }
+-        if (carDetails[index] == null || carDetails[index].carData == null) return;
++        if (streeringWheelImage != null) streeringWheelImage.sprite = data.SteeringWheelSprite;
++        if (carSelectionPanel == null || !carSelectionPanel.gameObject.activeInHierarchy) return;
+         if (carSelectionPanelBarsAimation != null) StopCoroutine(carSelectionPanelBarsAimation);
+         if (isActiveAndEnabled)
+-            carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(carDetails[index].carData));
++            carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(data));
+     }
+     public bool BuyCar(int index)
+     {
+diff --git a/Assets/Scritps/Car/Car.cs b/Assets/Scritps/Car/Car.cs
+index d35f80f..f712e92 100644
+--- a/Assets/Scritps/Car/Car.cs
++++ b/Assets/Scritps/Car/Car.cs
+@@ -56,14 +56,17 @@ public class Car : MonoBehaviour,IGameStateController
+     private const float BoostZoomPunch = 0.1f;
+ 
+     // --- Phase rush / pothole / edge-drift tuning -------------------------
+-    private const float EdgeProbeLateral = 0.2f;
+-    private const float EdgeProbeForward = 0.5f;
+-    private const float EdgeProbeNormalLength = 1.55f;
+-    private const float EdgeProbeBoostLength = 2.0f;
+-    private const float EdgeProximityThreshold = 0.02f;
++    private const float EdgeTargetDistance = 1.05f;
++    private const float EdgeEntryDistance = 1.38f;
++    private const float EdgeReleaseDistance = 1.65f;
+     private const float PhaseAutopilotLookAhead = 1.15f;
+-    private const float PhaseAutopilotMinTurnRate = 720f;
+-    private const float PhaseAutopilotMinAlign = 0.55f;
++    private float _edgeSide;
++    private float _slideSign;
++    private float _edgeCooldown;
++    private float _sparkTimer;
++    private float _phaseArc;
++    private bool _heldThroughRush;
++    private float _heldSteeringAngle;
+     private const float PotholeSlowDuration = 1.15f;
+     private const float PotholeSlowCapFactor = 0.55f;
+     private const int EdgeHitCapacity = 8;
+@@ -88,14 +91,13 @@ public class Car : MonoBehaviour,IGameStateController
+     private bool[] _savedColliderTriggers;
+     private float _edgeProximity;
+     private readonly RaycastHit2D[] _edgeHits = new RaycastHit2D[EdgeHitCapacity];
+-    private ContactFilter2D _edgeFilter;
+-    private bool _edgeFilterReady;
++    private readonly ContactFilter2D _edgeFilter = new ContactFilter2D { useTriggers = false };
+ 
+     public bool IsPhaseAutopilot => _phaseAutopilot;
+     public bool PhaseDecayActive => _phaseDecayTimer > 0f;
+     public bool PotholeSlowed => _potholeSlowTimer > 0f;
+     public float EdgeProximity => _edgeProximity;
+-    public bool EdgeDrifting => drifting && isEngineOn && _edgeProximity > EdgeProximityThreshold;
++    public bool EdgeDrifting => drifting && isEngineOn && _edgeSide != 0f;
+     public bool EdgeBoosted => EdgeDrifting && boosting;
+     public float BaseMaxSpeed => carData != null ? Mathf.Max(0.01f, carData.MovementMaxSpeed) : 8f;
+ 
+@@ -111,7 +113,6 @@ public class Car : MonoBehaviour,IGameStateController
+     [HideInInspector] public float rpm = 0;
+     private float rpmPerSecend = .05f;
+ 
+-    private Vector2 steeringWheelPosition; //get from game manager
+ 
+     private Vector2[] followPoints = new Vector2[30];
+     private int fIndex = 0;
+@@ -163,7 +164,6 @@ public class Car : MonoBehaviour,IGameStateController
+         SpriteRenderer bodyRenderer = GetComponent<SpriteRenderer>();
+         if (bodyRenderer == null) bodyRenderer = carSpriteRenderer;
+         if (bodyRenderer != null) bodyRenderer.sprite = carData.CarSprite;
+-        if (Dashboard.instance != null) steeringWheelPosition = Dashboard.instance.steeringWheelPosition;
+ 
+         rpmPerSecend = carData.MovementMaxSpeed * carData.MovementMaxSpeed / 1000f;
+     }
+@@ -185,6 +185,7 @@ public class Car : MonoBehaviour,IGameStateController
+             if (_phaseAutopilot)
+             {
+                 isAutoDrive = true;
++                if (_heldThroughRush && !ReadSteering(out _)) _heldThroughRush = false;
+                 steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, 0f, carData.RotationMaxSpeed * 3f * Time.deltaTime);
+             }
+             else
+@@ -279,7 +280,8 @@ public class Car : MonoBehaviour,IGameStateController
+         if (isEngineOn)
+         {
+             if (_phaseAutopilot) PhaseAutopilotMovement();
+-            else Movement();
++            else if (PhaseDecayActive) HandBackControl();
++            else if (!EdgeDrifting) Movement();
+             Effects();
+             CheckActions();
+         }
+@@ -293,32 +295,54 @@ public class Car : MonoBehaviour,IGameStateController
+         if (rigidbody == null || carData == null) return;
+         float dt = Time.fixedDeltaTime;
+         Vector2 pos = rigidbody.position;
+-        Vector2 target = pos + (Vector2)transform.up * PhaseAutopilotLookAhead;
+-        Vector2 tangent = Vector2.up;
+-
+         RoadCreator road = RoadCreator.instance;
+-        bool sampled = road != null && road.SamplePath(pos, PhaseAutopilotLookAhead, out target, out tangent);
+-        Vector2 toTarget = target - pos;
+-        if (!sampled || toTarget.sqrMagnitude < 0.0001f)
++        if (road == null || !road.CarArcValid)
+         {
+-            Vector2 vel = rigidbody.linearVelocity;
+-            tangent = vel.sqrMagnitude > 0.01f ? vel.normalized : (Vector2)transform.up;
+-        }
+-        else
+-        {
+-            tangent = toTarget.normalized;
++            EndPhaseAutopilot(0f);
++            return;
+         }
+ 
+-        float targetAngle = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg - 90f;
+-        float turnRate = Mathf.Max(PhaseAutopilotMinTurnRate, carData.RotationMaxSpeed * 3f);
+-        float nextAngle = Mathf.MoveTowardsAngle(rigidbody.rotation, targetAngle, turnRate * dt);
+-        rigidbody.MoveRotation(nextAngle);
++        // Advance along the same branch even when another lane passes directly overhead.
++        _phaseArc += _phaseAutopilotSpeed * dt;
++        Vector2 next = road.EvaluateTrackArc(_phaseArc, out Vector2 tangent);
++        Vector2 delta = next - pos;
++        rigidbody.linearVelocity = Vector2.ClampMagnitude(delta / dt, _phaseAutopilotSpeed * 1.2f);
+         rigidbody.angularVelocity = 0f;
++        rigidbody.MoveRotation(Vector2.SignedAngle(Vector2.up, tangent));
++    }
++
++    private void HandBackControl()
++    {
++        RoadCreator road = RoadCreator.instance;
++        if (road == null || !road.CarArcValid)
++        {
++            Movement();
++            return;
++        }
+ 
+-        float rad = nextAngle * Mathf.Deg2Rad;
+-        Vector2 heading = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
+-        float align = Mathf.Clamp(Vector2.Dot(heading, tangent), PhaseAutopilotMinAlign, 1f);
+-        rigidbody.linearVelocity = heading * _phaseAutopilotSpeed * align;
++        float dt = Time.fixedDeltaTime;
++        float progress = 1f - _phaseDecayTimer / _phaseDecayDuration;
++        float manual = Mathf.SmoothStep(0f, 1f, progress);
++        float speed = Mathf.Lerp(_phaseAutopilotSpeed, BaseMaxSpeed, Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, progress * 2f)));
++        if (PotholeSlowed) speed = BaseMaxSpeed * PotholeSlowCapFactor;
++        Vector2 pos = rigidbody.position;
++        float arc = road.TrackArc(pos, road.CarArc, 3f);
++        Vector2 ahead = road.EvaluateTrackArc(arc + PhaseAutopilotLookAhead, out Vector2 tangent);
++        Vector2 guide = (ahead - pos).normalized;
++        if (guide.sqrMagnitude < 0.01f) guide = tangent;
++
++        // Fade the correction rate as well as the speed. A held input builds authority gradually.
++        float turn = Mathf.Clamp(steeringWheelAngle / steeringWheelMaxAngle, -1f, 1f);
++        float angle = rigidbody.rotation + turn * carData.RotationMaxSpeed * dt * manual;
++        // Retain more guidance through tight bends while the driver is still centred.
++        float neutralGuidance = 24f * (1f - progress * progress);
++        float steeringGuidance = 14f * (1f - manual);
++        float guidance = Mathf.Lerp(neutralGuidance, steeringGuidance, Mathf.Abs(turn));
++        float correction = 1f - Mathf.Exp(-guidance * dt);
++        angle = Mathf.LerpAngle(angle, Vector2.SignedAngle(Vector2.up, guide), correction);
++        rigidbody.MoveRotation(angle);
++        Vector2 heading = Quaternion.Euler(0f, 0f, angle) * Vector3.up;
++        rigidbody.linearVelocity = Vector2.Lerp(guide, heading, manual).normalized * speed;
+     }
+ 
+     /// <summary>Starts a collider-safe nitro rush toward the road ahead.</summary>
+@@ -334,6 +358,10 @@ public class Car : MonoBehaviour,IGameStateController
+             }
+         }
+ 
++        RoadCreator track = RoadCreator.instance;
++        _phaseArc = track != null && rigidbody != null ? track.TrackArc(rigidbody.position, track.CarArc, 3f) : 0f;
++        _edgeSide = 0f;
++        _heldThroughRush = ReadSteering(out _heldSteeringAngle);
+         _phaseAutopilot = true;
+         _phaseAutopilotSpeed = Mathf.Max(0.01f, speed);
+         _phaseAutopilotTimer = Mathf.Max(0f, duration);
+@@ -382,6 +410,8 @@ public class Car : MonoBehaviour,IGameStateController
+     {
+         _phaseAutopilot = false;
+         _phaseAutopilotTimer = 0f;
++        _edgeSide = 0f;
++        _heldThroughRush = false;
+         _phaseAutopilotSpeed = 0f;
+         _phaseDecayTimer = 0f;
+         _phaseDecayDuration = 0f;
+@@ -419,37 +449,67 @@ public class Car : MonoBehaviour,IGameStateController
+ 
+     private void UpdateEdgeProximity()
+     {
+-        if (!drifting || !isEngineOn || _phaseAutopilot)
++        float dt = Time.fixedDeltaTime;
++        _edgeCooldown = Mathf.Max(0f, _edgeCooldown - dt);
++        bool riding = _edgeSide != 0f;
++        _edgeProximity = 0f;
++        RoadCreator road = RoadCreator.instance;
++        if (!drifting || !isEngineOn || isAutoDrive || PhaseDecayActive || PotholeSlowed ||
++            GameManager.gameState != GameState.Play || road == null || !road.CarArcValid ||
++            _edgeCooldown > 0f || DriftAngle > 58f || rigidbody.linearVelocity.magnitude < 2.5f)
+         {
+-            _edgeProximity = 0f;
++            _edgeSide = 0f;
+             return;
+         }
+ 
+-        if (!_edgeFilterReady)
+-        {
+-            _edgeFilter = new ContactFilter2D { useTriggers = false, useLayerMask = false, useDepth = false };
+-            _edgeFilterReady = true;
+-        }
+-
+-        float len = boosting ? EdgeProbeBoostLength : EdgeProbeNormalLength;
+-        float best = 0f;
++        Vector2 forward = road.CarTangent;
++        Vector2 right = new Vector2(forward.y, -forward.x);
++        Vector2 velocity = rigidbody.linearVelocity;
++        float limit = riding ? EdgeReleaseDistance : EdgeEntryDistance;
+         for (int side = -1; side <= 1; side += 2)
+         {
+-            Vector2 origin = transform.TransformPoint(new Vector3(side * EdgeProbeLateral, -EdgeProbeForward, 0f));
+-            Vector2 dir = (Vector2)transform.right * side;
+-            int count = Physics2D.Raycast(origin, dir, _edgeFilter, _edgeHits, len);
++            if (riding && side != _edgeSide) continue;
++            int count = Physics2D.Raycast(rigidbody.position, right * side, _edgeFilter, _edgeHits, limit);
+             for (int i = 0; i < count; i++)
+             {
+                 RaycastHit2D hit = _edgeHits[i];
+-                Collider2D col = hit.collider;
+-                if (col == null) continue;
+-                if (col == collider2D || col == fallbackCollider || col.attachedRigidbody == rigidbody) continue;
+-                if (!col.CompareTag("Road")) continue;
+-                float proximity = Mathf.Clamp01(1f - hit.distance / len);
+-                if (proximity > best) best = proximity;
++                if (hit.distance <= 0f || !hit.collider.CompareTag("Road")) continue;
++                if (Physics2D.GetIgnoreLayerCollision(gameObject.layer, hit.collider.gameObject.layer)) continue;
++                Vector2 normal = hit.normal;
++                Vector2 along = new Vector2(normal.y, -normal.x) * side;
++                if (Vector2.Dot(along, forward) < 0.8f || Vector2.Dot(velocity.normalized, along) < 0.76f) continue;
++                // Positive steering rotates left. Steering away always wins over the assist.
++                if (steeringWheelAngle * side > steeringWheelMaxAngle * 0.38f) continue;
++                if (!riding)
++                {
++                    if (Vector2.Dot(velocity.normalized, normal) > 0.18f) continue;
++                    _edgeSide = side;
++                    _slideSign = Mathf.Sign(Vector2.SignedAngle(along, transform.up));
++                    _sparkTimer = 0f;
++                    if (!JuiceSettings.ReduceMotion && CameraManager.instance != null)
++                        CameraManager.instance.AddKick(normal * 0.08f, side * 0.65f, 0.07f);
++                    JuiceSettings.HapticLight();
++                    Sfx.PlayEdgeBonus();
++                }
++
++                float clearance = Vector2.Dot(rigidbody.position - hit.point, normal);
++                _edgeProximity = Mathf.Clamp01(1f - clearance / EdgeReleaseDistance);
++                float correction = Mathf.Clamp((EdgeTargetDistance - clearance) * 7f, -1.6f, 2.5f);
++                float speed = Mathf.MoveTowards(velocity.magnitude, BaseMaxSpeed * (boosting ? 1.1f : 1f), 4f * dt);
++                rigidbody.linearVelocity = along * speed + normal * correction;
++                float slideAngle = Vector2.SignedAngle(Vector2.up, along) + _slideSign * 32f;
++                rigidbody.MoveRotation(Mathf.MoveTowardsAngle(rigidbody.rotation, slideAngle, 380f * dt));
++                _sparkTimer -= dt;
++                if (_sparkTimer <= 0f && JuiceFx.instance != null && !JuiceSettings.ReduceMotion)
++                {
++                    JuiceFx.instance.DriftSparks(hit.point + normal * 0.12f, velocity, JuiceFx.Cyan, riding ? 2 : 7);
++                    _sparkTimer = 0.075f;
++                }
++                return;
+             }
+         }
+-        _edgeProximity = Mathf.Clamp01(best);
++        if (riding) _edgeCooldown = 0.35f;
++        _edgeSide = 0f;
+     }
+ 
+     /// <summary>Returns a point roughly the given distance behind the car along its recent trail.</summary>
+@@ -495,7 +555,7 @@ public class Car : MonoBehaviour,IGameStateController
+ 
+         if (drifting)
+         {
+-            if (DriftAngle < DriftExitAngle) drifting = false;
++            if (_edgeSide == 0f && DriftAngle < DriftExitAngle) drifting = false;
+         }
+         else if (DriftAngle >= DriftEnterAngle && speed >= DriftEnterMinSpeed)
+         {
+@@ -596,11 +656,6 @@ public class Car : MonoBehaviour,IGameStateController
+         }
+ 
+         float maxSpeed = maxSpeedBase * (boosting ? 1.1f : 1f);
+-        if (_phaseDecayTimer > 0f && _phaseDecayDuration > 0f)
+-        {
+-            float decay01 = Mathf.Clamp01(_phaseDecayTimer / _phaseDecayDuration);
+-            maxSpeed *= 1f + (PursuitDirector.RushSpeedMultiplier - 1f) * decay01;
+-        }
+         if (_potholeSlowTimer > 0f) maxSpeed *= PotholeSlowCapFactor;
+         if (rigidbody.linearVelocity.magnitude > maxSpeed)
+             rigidbody.linearVelocity = Vector2.ClampMagnitude(rigidbody.linearVelocity, maxSpeed);
+@@ -630,32 +685,39 @@ public class Car : MonoBehaviour,IGameStateController
+         lastFrameDrifting = drifting;
+     }
+ 
+-    protected virtual void SteeringWheelInput()
++    private static bool ReadSteering(out float angle)
+     {
+ #if UNITY_EDITOR
+         if (Input.GetButton("Horizontal"))
+         {
+-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, steeringWheelMaxAngle * -Input.GetAxis("Horizontal"), carData.RotationMaxSpeed * Time.deltaTime);
++            angle = -Input.GetAxisRaw("Horizontal") * steeringWheelMaxAngle;
++            return true;
+         }
+-        else
+ #endif
+-
+-        //Streering wheel rotation;
+         if (Input.GetMouseButton(0) && Dashboard.instance != null)
+         {
+-            Vector2 dirc = (Vector2)Input.mousePosition - Dashboard.instance.steeringWheelPosition; ///* fix this;
+-            //Vector2 dirc = (Vector2)Input.mousePosition - steeringWheelPosition;
+-
+-            // steeringWheelAngle = Mathf.Lerp(steeringWheelAngle, angle, carData.rotationMaxSpeed * Time.deltaTime);
+-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, Mathf.Atan2(-dirc.x, dirc.y) * Mathf.Rad2Deg, carData.RotationMaxSpeed * Time.deltaTime);
++            Vector2 direction = (Vector2)Input.mousePosition - Dashboard.instance.steeringWheelPosition;
++            angle = Mathf.Clamp(Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg,
++                -steeringWheelMaxAngle, steeringWheelMaxAngle);
++            return true;
+         }
+-        else
+-        {
+-            // steeringWheelAngle = Mathf.Lerp(steeringWheelAngle, 0, carData.rotationMaxSpeed * 2f * Time.deltaTime);
+-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, 0, carData.RotationMaxSpeed * 3f * Time.deltaTime);
++        angle = 0f;
++        return false;
++    }
+ 
++    protected virtual void SteeringWheelInput()
++    {
++        bool held = ReadSteering(out float angle);
++        // A finger resting on the wheel before nitro should not initiate a hard turn on exit.
++        if (_heldThroughRush)
++        {
++            if (!held || Mathf.Abs(angle - _heldSteeringAngle) > 12f)
++                _heldThroughRush = false;
++            else
++                angle = 0f;
+         }
+-
++        float rate = carData.RotationMaxSpeed * (held ? 1f : 3f);
++        steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, angle, rate * Time.deltaTime);
+     }
+ 
+     private void CheckBoosing()
+@@ -791,7 +853,8 @@ public class Car : MonoBehaviour,IGameStateController
+ 
+     private void OnTriggerEnter2D(Collider2D other)
+     {
+-        if (!isEngineOn || isAutoDrive || other == null) return;
++        if (!isEngineOn || other == null) return;
++        if (isAutoDrive && !(_phaseAutopilot && other.CompareTag("FuelStation"))) return;
+ 
+         if (other.CompareTag("RoadBlocker"))
+         {
+@@ -831,19 +894,19 @@ public class Car : MonoBehaviour,IGameStateController
+         }
+         else if (other.CompareTag("FuelStation"))
+         {
++            if (!other.enabled) return;
++            other.enabled = false;
+             if (fule < RefuelThreshold)
+             {
+                 fule = 1f;
+                 if (ScoreManager.instance != null) ScoreManager.instance.NotifyRefuel();
+                 if (JuiceFx.instance != null) JuiceFx.instance.Refuel(transform.position, 18);
+-                if (CameraManager.instance != null) CameraManager.instance.AddTrauma(0.22f, 0.1f);
+             }
+         }
+     }
+ 
+     private void OnTriggerExit2D(Collider2D other)
+     {
+-        if (isAutoDrive || _phaseAutopilot) return;
+         if (other.CompareTag("SteepRoad"))
+         {
+             if (this.gameObject.layer == LayerMask.NameToLayer("Default"))
+diff --git a/Assets/Scritps/Juice/CarCatalog.cs b/Assets/Scritps/Juice/CarCatalog.cs
+index 527c571..cee29a9 100644
+--- a/Assets/Scritps/Juice/CarCatalog.cs
++++ b/Assets/Scritps/Juice/CarCatalog.cs
+@@ -19,7 +19,10 @@ public static class CarCatalog
+         "Street Bruiser",
+         "Turbo Bolt",
+         "Night Runner",
+-        "Drift King"
++        "Drift King",
++        "Alley Fox",
++        "Iron Comet",
++        "Apex GT"
+     };
+ 
+     private static readonly string[] Taglines =
+@@ -27,8 +30,11 @@ public static class CarCatalog
+         "Light and forgiving. Easy to flick into a slide.",
+         "Heavy body with stable lines and planted cornering.",
+         "Explosive acceleration built for short, sharp bursts.",
+-        "Highest top speed for long, sweeping drifts.",
+-        "Razor steering and maximum control. Master the chain."
++        "High top speed for long, sweeping drifts.",
++        "Sharp steering for long drift chains.",
++        "Light and nimble. Quick to change direction.",
++        "Heavy and fast. Turn in early for tight bends.",
++        "Balanced steering with strong acceleration."
+     };
+ 
+     private static readonly string[] ShortNames =
+@@ -37,7 +43,10 @@ public static class CarCatalog
+         "Bruiser",
+         "Bolt",
+         "Runner",
+-        "King"
++        "King",
++        "Fox",
++        "Comet",
++        "Apex"
+     };
+ 
+     private static readonly string[] FallbackTaglines =
+diff --git a/Assets/Scritps/Juice/GameUi.cs b/Assets/Scritps/Juice/GameUi.cs
+index e6a8cf5..ea49010 100644
+--- a/Assets/Scritps/Juice/GameUi.cs
++++ b/Assets/Scritps/Juice/GameUi.cs
+@@ -1593,12 +1593,17 @@ public class GameUi : MonoBehaviour, IGameStateController
+             _shownPhase = phase;
+             if (_phaseLabelText != null)
+                 _phaseLabelText.text = "PHASE " + phase.ToString(CultureInfo.InvariantCulture) + "/" + PursuitDirector.MaxPhase.ToString(CultureInfo.InvariantCulture);
+-            if (_phaseNameText != null)
+-                _phaseNameText.text = PursuitDirector.PhaseName(phase);
+         }
+         float phaseMeters = scoreForPhase != null ? scoreForPhase.DistanceMeters : 0f;
+-        SetBarFill(_phaseBarFill, PursuitDirector.PhaseProgress(phaseMeters));
+         bool rush = director != null && director.IsRushActive;
++        SetBarFill(_phaseBarFill, rush ? director.RushRemaining / PursuitDirector.RushDuration : PursuitDirector.PhaseProgress(phaseMeters));
++        if (_phaseNameText != null)
++        {
++            string caption = PursuitDirector.PhaseName(phase);
++            if (rush) caption = director.RushRemaining > 1f ? "AUTO" : "GET READY";
++            else if (car != null && car.PhaseDecayActive) caption = "STEER NOW";
++            _phaseNameText.text = caption;
++        }
+         _phaseRushBlend = Mathf.MoveTowards(_phaseRushBlend, rush ? 1f : 0f, udt * 6f);
+         _phaseCardPunch *= Mathf.Exp(-PunchDecayRate * udt);
+         if (_phaseCardRect != null)
+@@ -1682,7 +1687,8 @@ public class GameUi : MonoBehaviour, IGameStateController
+         }
+ 
+         _driftCardPunch *= Mathf.Exp(-4.5f * udt);
+-        float driftScale = 1f + (JuiceSettings.ReduceMotion ? 0f : 0.05f * _driftCardPunch);
++        float edgePulse = car != null && car.EdgeDrifting ? 0.025f * (1f + Mathf.Sin(Time.time * 9f)) : 0f;
++        float driftScale = 1f + (JuiceSettings.ReduceMotion ? 0f : 0.05f * _driftCardPunch + edgePulse);
+         _driftCardRect.localScale = Vector3.one * driftScale;
+ 
+         // --- Fuel bar ------------------------------------------------------
+@@ -1711,19 +1717,32 @@ public class GameUi : MonoBehaviour, IGameStateController
+         _menuRoot = Ui.Rect("MenuOverlay", _safeArea);
+         _menuRoot.Stretch();
+ 
+-        Color cornerBg = new Color(0.1f, 0.135f, 0.23f, 0.92f);
++        // Menu animations still drive the dashboard and wallet. Hide only their old button tree.
++        Transform legacy = MenuManager.instance != null ? MenuManager.instance.transform.Find("Buttons") : null;
++        if (legacy != null)
++        {
++            CanvasGroup group = legacy.GetComponent<CanvasGroup>();
++            if (group == null) group = legacy.gameObject.AddComponent<CanvasGroup>();
++            group.alpha = 0f;
++            group.interactable = false;
++            group.blocksRaycasts = false;
++        }
+ 
+-        Button help = Ui.Button(_menuRoot, "HelpButton", "?", 76f, 76f, cornerBg, UiPalette.Text, 36f, OpenHowToFromMenu, false, true);
+-        PlaceTL((RectTransform)help.transform, 16f, -112f, 76f, 76f);
+-        StyleTileButton(help, "tile_blue", "info", iconOnly: true, iconSize: 42f, border: 24f);
++        Button help = Ui.Button(_menuRoot, "HelpButton", "?", 84f, 84f, UiPalette.Button, UiPalette.Text, 36f, OpenHowToFromMenu, false, true);
++        PlaceTL((RectTransform)help.transform, 24f, -24f, 84f, 84f);
++        StyleTileButton(help, "tile_blue", "info", iconOnly: true, iconSize: 46f, border: 24f);
+ 
+-        Button settings = Ui.Button(_menuRoot, "SettingsButton", "SETTINGS", 150f, 76f, cornerBg, UiPalette.Text, 16f, OpenSettingsFromMenu, false, true);
+-        PlaceTR((RectTransform)settings.transform, -16f, -112f, 150f, 76f);
+-        StyleTileButton(settings, "tile_blue", "cog", fontSize: 14f, iconSize: 28f, iconLeft: 7f, outline: 0.2f);
++        Button settings = Ui.Button(_menuRoot, "SettingsButton", "", 84f, 84f, UiPalette.Button, UiPalette.Text, 18f, OpenSettingsFromMenu, false, true);
++        PlaceTR((RectTransform)settings.transform, -24f, -24f, 84f, 84f);
++        StyleTileButton(settings, "tile_blue", "cog", iconOnly: true, iconSize: 46f, border: 24f);
++
++        TextMeshProUGUI title = Ui.Text(_menuRoot, "Title", "RON'N'RUN", 76f, UiPalette.Gold, TextAlignmentOptions.Center, false, true);
++        PlaceTC(title.rectTransform, 0f, -160f, 660f, 100f);
++        OutlineText(title, 0.22f);
+ 
+         // Best score chip below the persistent Money display.
+         RectTransform bestChip = Ui.Card(_menuRoot, "BestChip", new Color(0.055f, 0.07f, 0.13f, 0.85f), UiPalette.Border, 2f);
+-        PlaceTC(bestChip, 0f, -364f, 280f, 56f);
++        PlaceTC(bestChip, 0f, -278f, 280f, 56f);
+         Image bestTrophy = AddArt(bestChip, "trophy", new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34f, 1f), new Vector2(34f, 34f));
+         TextMeshProUGUI bestLabel = Ui.Text(bestChip, "Label", "BEST", 16f, UiPalette.Gold, TextAlignmentOptions.Left, false, true);
+         PlaceTL(bestLabel.rectTransform, bestTrophy != null ? 58f : 20f, -16f, 80f, 24f);
+@@ -1731,79 +1750,34 @@ public class GameUi : MonoBehaviour, IGameStateController
+         PlaceTL(_bestChipDigits.rectTransform, 104f, -10f, 158f, 36f);
+         DisableRaycasts(bestChip.gameObject);
+ 
+-        // Missions and daily rewards sit right above the original Play button.
++        // Keep the road and selected vehicle visible between the controls.
+         Button missions = Ui.Button(_menuRoot, "MissionsButton", "MISSIONS", 330f, 72f, new Color(0.17f, 0.23f, 0.4f, 1f), UiPalette.Text, 22f, OpenMissionsFromMenu, false, true);
+-        PlaceTL((RectTransform)missions.transform, 24f, -432f, 330f, 72f);
++        PlaceTL((RectTransform)missions.transform, 24f, -378f, 330f, 72f);
+         StyleTileButton(missions, "tile_blue", "star_gold", fontSize: 22f, iconSize: 38f, iconLeft: 14f);
+         MakeBadge(missions.transform, out _missionsBadge, out _missionsBadgeText, UiPalette.Red, UiPalette.Text, 22);
+ 
+         Button daily = Ui.Button(_menuRoot, "DailyButton", "DAILY REWARD", 330f, 72f, UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 22f, OpenDailyFromMenu, false, true);
+-        PlaceTR((RectTransform)daily.transform, -24f, -432f, 330f, 72f);
++        PlaceTR((RectTransform)daily.transform, -24f, -378f, 330f, 72f);
+         StyleTileButton(daily, "tile_gold", "gift", darkText: true, fontSize: 21f, iconSize: 42f, iconLeft: 12f);
+         _dailyButton = daily;
+         MakeBadge(daily.transform, out _dailyBadge, out _dailyBadgeText, UiPalette.Red, UiPalette.Text, 26);
+ 
+-        // Caption buttons above the original corner icons.
+-        Button garage = Ui.Button(_menuRoot, "GarageButton", "GARAGE", 230f, 64f, UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 22f, OpenShop, false, true);
+-        PlaceBL((RectTransform)garage.transform, 16f, 444f, 230f, 64f);
+-        StyleTileButton(garage, "tile_green", "hand", fontSize: 22f, iconSize: 32f, iconLeft: 14f);
+-        RefreshGarageIcon();
+-
+-        Button shop = Ui.Button(_menuRoot, "ShopButton", "SHOP", 230f, 64f, new Color(0.17f, 0.23f, 0.4f, 1f), UiPalette.Text, 22f, OpenShop, false, true);
+-        PlaceBR((RectTransform)shop.transform, -16f, 444f, 230f, 64f);
+-        StyleTileButton(shop, "tile_blue", "banknote", fontSize: 22f, iconSize: 40f, iconLeft: 16f);
+-
+-        Button board = Ui.Button(_menuRoot, "LeaderboardButton", "RANKING", 250f, 64f, new Color(0.16f, 0.2f, 0.32f, 0.92f), UiPalette.Text, 20f, OpenLeaderboardFromMenu, false, true);
+-        PlaceBC((RectTransform)board.transform, 0f, 336f, 250f, 64f);
+-        StyleTileButton(board, "tile_blue", "trophy", fontSize: 20f, iconSize: 34f, iconLeft: 14f);
+-
+-        TextMeshProUGUI hint = Ui.Text(_menuRoot, "MenuHint", "Tap PLAY to start  •  Drift, chain and bank for a high score", 16f, UiPalette.Muted, TextAlignmentOptions.Center, false, false);
+-        PlaceBC(hint.rectTransform, 0f, 36f, 660f, 30f);
+-
+-        HookOriginalMenuButtons();
+-    }
+-
+-    private void HookOriginalMenuButtons()
+-    {
+-        if (MenuManager.instance == null) return;
+-        Transform root = MenuManager.instance.transform;
+-
+-        Transform carT = root.Find("Buttons/CarSelection");
+-        if (carT != null)
+-        {
+-            Button b = carT.GetComponent<Button>();
+-            if (b != null) b.onClick.AddListener(HandleOriginalGarageButtonClick);
+-        }
++        Button play = Ui.Button(_menuRoot, "StartRun", "PLAY", 472f, 126f, UiPalette.ButtonGood, UiPalette.Text, 48f,
++            () => MenuManager.instance.OnPlayButtonClick(), false, true);
++        PlaceBC((RectTransform)play.transform, 0f, 300f, 472f, 126f);
++        StyleTileButton(play, "tile_green", "play", fontSize: 48f, iconSize: 62f, iconLeft: 52f);
+ 
+-        Transform shopT = root.Find("Buttons/Shop");
+-        if (shopT != null)
+-        {
+-            Button b = shopT.GetComponent<Button>();
+-            if (b != null) b.onClick.AddListener(HandleOriginalShopButtonClick);
+-        }
+-    }
+-
+-    private void HandleOriginalGarageButtonClick()
+-    {
+-        if (GameManager.gameState != GameState.Menu) return;
+-        if (MenuManager.instance != null) MenuManager.instance.OnCarSelectionCloseButtonClick();
+-        DeactivateOriginalCarPanel();
+-        OpenShop();
+-    }
++        Button garage = Ui.Button(_menuRoot, "GarageButton", "GARAGE", 330f, 92f, UiPalette.Button, UiPalette.Text, 26f, OpenShop, false, true);
++        PlaceBL((RectTransform)garage.transform, 24f, 166f, 330f, 92f);
++        StyleTileButton(garage, "tile_blue", null, fontSize: 26f);
++        RefreshGarageIcon();
+ 
+-    private void HandleOriginalShopButtonClick()
+-    {
+-        if (GameManager.gameState != GameState.Menu) return;
+-        if (MenuManager.instance != null) MenuManager.instance.OnCarSelectionCloseButtonClick();
+-        DeactivateOriginalCarPanel();
+-        OpenShop();
+-    }
++        Button board = Ui.Button(_menuRoot, "LeaderboardButton", "RANKING", 330f, 92f, UiPalette.Button, UiPalette.Text, 26f, OpenLeaderboardFromMenu, false, true);
++        PlaceBR((RectTransform)board.transform, -24f, 166f, 330f, 92f);
++        StyleTileButton(board, "tile_blue", "trophy", fontSize: 26f, iconSize: 44f, iconLeft: 18f);
+ 
+-    private void DeactivateOriginalCarPanel()
+-    {
+-        if (MenuManager.instance == null) return;
+-        Transform panel = MenuManager.instance.transform.Find("CarSelectionPanel");
+-        if (panel != null && panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
++        TextMeshProUGUI hint = Ui.Text(_menuRoot, "MenuHint", "Slide alongside a wall for an edge bonus", 21f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
++        PlaceBC(hint.rectTransform, 0f, 70f, 660f, 40f);
+     }
+ 
+     private void RefreshBestChip()
+@@ -1825,7 +1799,7 @@ public class GameUi : MonoBehaviour, IGameStateController
+         if (button == null) return;
+         CarData data = GameManager.instance != null ? GameManager.instance.GetCarData(GameManager.selectedCarIndex) : null;
+         Sprite carSprite = data != null ? data.CarSprite : null;
+-        if (carSprite != null) _garageIcon = SetButtonCustomIcon(button, carSprite, 58f, 2f, 3f);
++        if (carSprite != null) _garageIcon = SetButtonCustomIcon(button, carSprite, 56f, 16f, 0f);
+     }
+ 
+     private void RefreshMenuBadges()
+@@ -3041,16 +3015,16 @@ public class GameUi : MonoBehaviour, IGameStateController
+             "BANK & CHAIN",
+             "FUEL",
+             "HAZARDS",
+-            "NEAR MISS"
++            "NITRO"
+         };
+         string[] descriptions =
+         {
+             "Hold and drag the steering wheel at the bottom of the screen.",
+-            "Flick the wheel at speed and hold the slide to charge drift points.",
++            "Slide along a wall to hold an edge drift. Steer away to exit and bank the bonus.",
+             "Straighten out and wait for the gold bar to bank. Chain drifts within 3 seconds to climb to x4.",
+-            "Grab fuel canisters before the tank empties. Refuels award +100 and protect your chain.",
+-            "Hitting an obstacle costs 20% RPM and your pending drift. Wrecking ends the run.",
+-            "Squeeze past road blockers at speed for near-miss bonus points."
++            "Drive through a station on a straight for a full tank and +100 points.",
++            "A blocker breaks your chain. Hit two potholes within 5 seconds and the police catch you.",
++            "Each phase starts with automatic nitro. Watch the countdown and turn when STEER NOW appears."
+         };
+         Color[] badgeColors =
+         {
+@@ -3305,7 +3279,7 @@ public class GameUi : MonoBehaviour, IGameStateController
+             // "Imge" mirrors the original animated node; "Image" is its rotating child.
+             RectTransform iconRoot = Anchor(row, "Imge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(40f, 40f));
+             _shopStatIconRoots[i] = iconRoot;
+-            RectTransform iconChild = NewMC(iconRoot, "Image", 0f, 0f, 30f, 30f);
++            RectTransform iconChild = NewMC(iconRoot, "Image", 0f, 0f, 42f, 42f);
+             _shopStatIconChildren[i] = iconChild;
+             Image iconImg = Ui.AddImage(iconChild, null, col, false, Image.Type.Simple);
+             iconImg.preserveAspect = true;
+@@ -3322,14 +3296,14 @@ public class GameUi : MonoBehaviour, IGameStateController
+         _shopAdIcon = StyleTileButton(_shopAdButton, "tile_gold", "ad", darkText: true, iconSize: 40f, iconLeft: 80f, outline: 0.18f);
+         _shopAdLabel = _shopAdButton.GetComponentInChildren<TextMeshProUGUI>();
+ 
+-        // --- Car selector cards (single row of 5) -----------------------------
++        // --- Car selector cards (two rows of four) -----------------------------
+         int count = Mathf.Max(1, CarCatalog.KnownCount);
+         _shopRows = new ShopRow[count];
+-        const float cardW = 118f;
+-        const float cardGap = 12.5f;
++        const float cardW = 154f;
++        const float cardGap = 8f;
+         for (int i = 0; i < count; i++)
+         {
+-            RectTransform card = NewTL(_shopPanel, "CarCard_" + i, 20f + i * (cardW + cardGap), -798f, cardW, 132f);
++            RectTransform card = NewTL(_shopPanel, "CarCard_" + i, 20f + (i % 4) * (cardW + cardGap), -796f - (i / 4) * 78f, cardW, 72f);
+             Image bg = Ui.AddPanel(card, new Color(1f, 1f, 1f, 0.06f), true, false);
+ 
+             Button button = card.gameObject.AddComponent<Button>();
+@@ -3342,15 +3316,15 @@ public class GameUi : MonoBehaviour, IGameStateController
+             button.onClick.AddListener(() => SelectShopIndex(captured));
+             card.gameObject.AddComponent<UiPressFx>();
+ 
+-            RectTransform spriteRt = NewTC(card, "Sprite", 0f, -13f, 96f, 52f);
++            RectTransform spriteRt = NewTL(card, "Sprite", 10f, -11f, 34f, 50f);
+             Image sprite = Ui.AddImage(spriteRt, null, Color.white, false, Image.Type.Simple);
+             sprite.preserveAspect = true;
+ 
+-            TextMeshProUGUI name = Ui.Text(card, "Name", CarCatalog.ShortName(i), 13f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
+-            PlaceTC(name.rectTransform, 0f, -66f, 112f, 20f);
++            TextMeshProUGUI name = Ui.Text(card, "Name", CarCatalog.ShortName(i), 16f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
++            PlaceTL(name.rectTransform, 44f, -12f, 100f, 22f);
+ 
+-            TextMeshProUGUI status = Ui.Text(card, "Status", "", 11f, UiPalette.Muted, TextAlignmentOptions.Center, false, true);
+-            PlaceTC(status.rectTransform, 0f, -85f, 112f, 20f);
++            TextMeshProUGUI status = Ui.Text(card, "Status", "", 13f, UiPalette.Muted, TextAlignmentOptions.Center, false, true);
++            PlaceTL(status.rectTransform, 44f, -35f, 100f, 20f);
+ 
+             _shopRows[i] = new ShopRow
+             {
+@@ -3830,6 +3804,15 @@ public class GameUi : MonoBehaviour, IGameStateController
+             return;
+         }
+ 
++        for (int i = 0; i < DetailStatCount; i++)
++        {
++            Sprite icon = GameManager.instance.GarageIcon(i, data);
++            _shopStatIconImages[i].sprite = icon;
++            _shopStatIconImages[i].color = Color.white;
++            _shopStatIconImages[i].enabled = icon != null;
++            _shopStatIconFallbacks[i].enabled = icon == null;
++        }
++
+         // Same stat set as the original CarSelectionPanel detail sliders:
+         // RPM, Fuel consumption, Steering (rotation speed), Speed, Acceleration.
+         float rpm = Mathf.Clamp01(data.MaxRpm / CarData.MaxRPM);
+diff --git a/Assets/Scritps/Juice/PursuitDirector.cs b/Assets/Scritps/Juice/PursuitDirector.cs
+index 26a525d..3edaa6b 100644
+--- a/Assets/Scritps/Juice/PursuitDirector.cs
++++ b/Assets/Scritps/Juice/PursuitDirector.cs
+@@ -14,7 +14,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
+     public const int MaxPhase = 8;
+     public const int PotholePhase = 2;
+     public const float RushDuration = 3f;
+-    public const float RushDecaySeconds = 0.75f;
++    public const float RushDecaySeconds = 1.5f;
+     public const float RushSpeedMultiplier = 1.75f;
+ 
+     private const float PotholeWindow = 5f;
+@@ -52,6 +52,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
+ 
+     public int Phase => _phaseIndex + 1;
+     public int PhaseIndex => _phaseIndex;
++    public float RushRemaining => _rushTimer;
+     public bool IsRushActive => _rushTimer > 0f;
+     public bool IsPhaseAutopilot => _rushTimer > 0f || (Car.instance != null && Car.instance.IsPhaseAutopilot);
+     public int PotholeHeatCount => _potholeHits;
+diff --git a/Assets/Scritps/Road/RoadCreator.cs b/Assets/Scritps/Road/RoadCreator.cs
+index 6f60a7f..347e250 100644
+--- a/Assets/Scritps/Road/RoadCreator.cs
++++ b/Assets/Scritps/Road/RoadCreator.cs
+@@ -26,16 +26,11 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+     // --- Stations -----------------------------------------------------------
+     private const float FirstStationDistance = 17f;
+     private const float FuelStationInterval = 28f;
+-    private const float StationUsableStart = 0.4f;
+-    private const float StationUsableDepth = 5.4f;
+-    private const float StationFeedMargin = 0.2f;
++    private const int StraightRoad = 0;
+     private const float StationCoverDepth = 5.2f;
+     private const float StationClearAheadRange = 7.2f;
+     private const float EmergencyFuelThreshold = 0.35f;
+-    private const float EmergencyAheadDistance = 20f;
+-    private const float EmergencyMinAhead = 8f;
+-    private const float EmergencyRoadFeedMargin = 0.2f;
+-    private const float StaleStationBehind = 2f;
++    private const float MinimumStationSpacing = 21f;
+ 
+     // --- Hazards ------------------------------------------------------------
+     private const float PotholeLocalStart = 0.32f;
+@@ -87,6 +82,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+     private float _carArc;
+     private Vector2 _carTangent = Vector2.up;
+     private bool _carArcValid;
++    private float _lastStationArc = float.NegativeInfinity;
+     private float _nextStationArc = -1f;
+     private float _noHazardUntilArc;
+ 
+@@ -167,7 +163,9 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+         {
+             if (startPoint == null) return false;
+ 
+-            int randomRoadType = Random.Range(0, roadMaxType);
++            // Reserve a full straight piece when a station is due, even on long chains of bends.
++            bool stationDue = _nextStationArc >= 0f && _trackArc >= _nextStationArc;
++            int randomRoadType = stationDue && attempt == 0 ? StraightRoad : Random.Range(0, roadMaxType);
+             Road prefab = roadPrefabs[Mathf.Clamp(randomRoadType, 0, roadPrefabs.Length - 1)];
+             if (prefab == null) continue;
+ 
+@@ -243,8 +241,8 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+ 
+             if (GameManager.gameState == GameState.Play)
+             {
+-                SpawnHazardOnRoad(info);
+                 TryPlaceNextStation();
++                if (!info.hasStation) SpawnHazardOnRoad(info);
+             }
+             return true;
+         }
+@@ -338,8 +336,12 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+             if (_nextStationArc < 0f && _carArcValid)
+                 _nextStationArc = _carArc + FirstStationDistance;
+ 
++            if (car.fule < EmergencyFuelThreshold && _lastStationArc + StationCoverDepth < _carArc)
++            {
++                float earliest = Mathf.Max(_lastStationArc + MinimumStationSpacing, _carArc + 8f);
++                _nextStationArc = Mathf.Min(_nextStationArc, earliest);
++            }
+             TryPlaceNextStation();
+-            TryPlaceEmergencyStation(car);
+         }
+     }
+ 
+@@ -399,12 +401,14 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+         return road != null ? (Vector2)road.transform.position : Vector2.zero;
+     }
+ 
+-    private float NearestArcOnInfo(RoadInfo info, Vector2 pos, out float sqrDist)
++    private float NearestArcOnInfo(RoadInfo info, Vector2 pos, out float sqrDist, float minArc = float.MinValue, float maxArc = float.MaxValue)
+     {
+         float bestDist = float.MaxValue;
+         float bestArc = info.arcStart;
+         for (int i = 0; i < info.world.Length - 1; i++)
+         {
++            // The overpass crosses itself within one prefab. Filter individual segments too.
++            if (info.arcStart + info.cum[i + 1] < minArc || info.arcStart + info.cum[i] > maxArc) continue;
+             Vector2 a = info.world[i];
+             Vector2 b = info.world[i + 1];
+             Vector2 ab = b - a;
+@@ -438,7 +442,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+         {
+             RoadInfo info = _active[i];
+             if (info.arcEnd < minArc || info.arcStart > maxArc) continue;
+-            float arc = NearestArcOnInfo(info, pos, out float d);
++            float arc = NearestArcOnInfo(info, pos, out float d, minArc, maxArc);
+             if (d < bestDist) { bestDist = d; bestArc = arc; found = true; }
+         }
+ 
+@@ -477,47 +481,16 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+     {
+         if (_nextStationArc < 0f || _active.Count == 0 || fuleStationPrefab == null) return;
+ 
+-        if (_nextStationArc < _carArc - StaleStationBehind)
+-            _nextStationArc = _carArc + FirstStationDistance;
+-
+-        for (int i = 0; i < _active.Count; i++)
+-        {
+-            RoadInfo info = _active[i];
+-            if (info.hasStation) continue;
+-            if (_nextStationArc > info.arcEnd - StationFeedMargin) continue;
+-
+-            float minArc = info.arcStart + StationUsableStart;
+-            float maxArc = Mathf.Max(minArc, info.arcEnd - StationUsableDepth);
+-            float stationArc = Mathf.Clamp(_nextStationArc, minArc, maxArc);
+-            PlaceStation(info, stationArc);
+-            _nextStationArc = stationArc + FuelStationInterval;
+-            _noHazardUntilArc = stationArc + StationCoverDepth + 1f;
+-            return;
+-        }
+-    }
+-
+-    private void TryPlaceEmergencyStation(Car car)
+-    {
+-        if (car == null || fuleStationPrefab == null || _active.Count == 0) return;
+-        if (car.fule >= EmergencyFuelThreshold) return;
+-        if (_nextStationArc >= 0f && _nextStationArc - _carArc <= EmergencyAheadDistance) return;
+-
+-        float desiredArc = _carArc + EmergencyAheadDistance;
+-        for (int i = 0; i < _active.Count; i++)
++        foreach (RoadInfo info in _active)
+         {
+-            RoadInfo info = _active[i];
+-            if (info.hasStation) continue;
+-            if (info.arcEnd < desiredArc + EmergencyRoadFeedMargin) continue;
+-
+-            float minArc = info.arcStart + StationUsableStart;
+-            float maxArc = Mathf.Max(minArc, info.arcEnd - StationUsableDepth);
+-            float stationArc = Mathf.Clamp(desiredArc, minArc, maxArc);
+-            if (stationArc < _carArc + EmergencyMinAhead) return;
+-
+-            ClearHazardsOnRoad(info);
+-            PlaceStation(info, stationArc);
+-            _nextStationArc = stationArc + FuelStationInterval;
+-            ClearHazardsAhead(stationArc - 0.5f, StationClearAheadRange);
++            if (info.hasStation || info.road.roadTypeIndex != StraightRoad) continue;
++            if (info.arcStart < _nextStationArc || info.arcStart < _carArc + 6f) continue;
++            if (info.length < StationCoverDepth) continue;
++
++            // The prefab's artwork is already centred 3.37 units ahead of its root.
++            PlaceStation(info, info.arcStart);
++            _lastStationArc = info.arcStart;
++            _nextStationArc = _lastStationArc + FuelStationInterval;
+             return;
+         }
+     }
+@@ -537,11 +510,15 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+         go.name = "FuelStation_" + Mathf.RoundToInt(globalArc);
+         go.tag = "FuelStation";
+ 
++        // The child artwork carries a legacy capsule. Only the lane-wide box grants fuel.
++        foreach (Collider2D child in go.GetComponentsInChildren<Collider2D>(true))
++            if (child.gameObject != go) child.enabled = false;
++
+         BoxCollider2D trigger = go.GetComponent<BoxCollider2D>();
+         if (trigger == null) trigger = go.AddComponent<BoxCollider2D>();
+         trigger.isTrigger = true;
+         trigger.size = new Vector2(4.6f, StationCoverDepth);
+-        trigger.offset = new Vector2(0f, StationCoverDepth * 0.5f);
++        trigger.offset = new Vector2(0f, info.length * 0.5f);
+ 
+         info.hasStation = true;
+         info.stationArc = globalArc;
+@@ -709,6 +686,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+ 
+     public void OnMenuAction(GameState previousState)
+     {
++        _lastStationArc = float.NegativeInfinity;
+         _nextStationArc = -1f;
+         _noHazardUntilArc = 0f;
+     }
+@@ -743,6 +721,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
+ 
+     public void OnRestartAction(GameState previousState)
+     {
++        _lastStationArc = float.NegativeInfinity;
+         _nextStationArc = -1f;
+         _noHazardUntilArc = 0f;
+     }
+diff --git a/docs/development-memory.md b/docs/development-memory.md
+new file mode 100644
+index 0000000..c6f34ba
+--- /dev/null
++++ b/docs/development-memory.md
+@@ -0,0 +1,73 @@
++# حافظهٔ توسعهٔ Ron-nRun
++
++این فایل نقطهٔ شروع کار برای توسعه‌دهنده یا دستیار بعدی است. خط پایهٔ اولیه از روی کد، تنظیمات، ارجاع اسکریپت‌های صحنه و تاریخچهٔ Git در کامیت `ffaeff181f3dc874a90867124008c15e4618a161` روی `main` ثبت شده است. برای رفتار فعلی، کد و صحنه‌های نسخه‌ای که باز کرده‌اید مرجع‌اند.
++
++## شروع در حساب یا ماشین دیگر
++
++1. مخزن و شاخه‌ای را دریافت کنید که [AGENTS.md](../AGENTS.md) و همین فایل را دارد. پوشهٔ ریشه را که شامل `Assets`، `Packages` و `ProjectSettings` است در Unity Hub باز کنید.
++2. نسخه را از [ProjectVersion.txt](../ProjectSettings/ProjectVersion.txt) بخوانید. خط پایه Unity **6000.6.4f1** است. بسته‌ها در [manifest](../Packages/manifest.json) و [lockfile](../Packages/packages-lock.json) ثبت شده‌اند. برای بررسی دستگاه اندروید، ماژول Android Build Support همان نسخه لازم است.
++3. [MainLevel.unity](../Assets/Scenes/MainLevel.unity) را باز کنید و پس از پایان Import پنجرهٔ Console را بررسی کنید. [EditorBuildSettings](../ProjectSettings/EditorBuildSettings.asset) همین صحنه را در Build فعال کرده است. Retry با بارگذاری دوبارهٔ صحنهٔ شمارهٔ صفر انجام می‌شود.
++4. هنگام بازبینی تغییرات صحنه و Prefab، فایل‌های `.meta` و GUIDها را همراه دارایی‌ها نگه دارید. پروژه از Built-in Render Pipeline، فیزیک مؤلفه‌ای `Rigidbody2D`، uGUI/TextMesh Pro و Input Manager قدیمی استفاده می‌کند. گام ثابت فیزیک `0.02s` و حداقل SDK اندروید `26` است. [تنظیمات پروژه](../ProjectSettings/ProjectSettings.asset) · [گرافیک](../ProjectSettings/GraphicsSettings.asset) · [زمان](../ProjectSettings/TimeManager.asset)
++
++## چرخهٔ بازی
++
++Ron-nRun یک رانندگی دوبعدی از بالا با جادهٔ ادامه‌دار و تعقیب پلیس است. خودرو در طول ران مصرف سوخت دارد و با فرمان‌دادن، دریفت، عبور نزدیک از موانع و سوخت‌گیری امتیاز می‌گیرد. ورودی فرمان در مسیر اصلی از محور `Horizontal` یا موقعیت اشاره‌گر نسبت به فرمان Dashboard خوانده می‌شود. `Escape` از مسیر `GameUi` مدیریت می‌شود.
++
++امتیاز دریفت ابتدا معلق است و پس از برآورده‌شدن شرط بانک ثبت می‌شود. زنجیره ضریب امتیاز دارد و دریفت کنار جاده امتیاز اضافه دارد. باخت می‌تواند از اتمام سوخت، تصادف، فرسودگی خودرو یا دستگیری رخ دهد. نتیجه، امتیاز و رکورد را ثبت می‌کند و بازیکن می‌تواند دوباره شروع کند یا به گاراژ برود.
++
++تعقیب هشت فاز دارد. آستانه‌های خط پایه بر حسب متر `0، 220، 560، 1000، 1550، 2100، 2650، 3200` هستند. ورود به فاز بعد، امتیاز فاز و سه ثانیه نیتروی هدایت خودکار با سرعت هدف `1.75×` می‌دهد. چاله‌ها از فاز دوم وارد می‌شوند. دو برخورد با چاله در پنجرهٔ پنج‌ثانیه‌ای تعقیب می‌تواند به دستگیری منجر شود. تنظیم این قواعد از کد انجام می‌شود. [PursuitDirector.cs](../Assets/Scritps/Juice/PursuitDirector.cs) · [ScoreManager.cs](../Assets/Scritps/Juice/ScoreManager.cs)
++
++## تغییرات پس از خط پایه
++
++- در منوی اصلی، گروه قدیمی `Menu/Buttons` از نمایش و ورودی خارج می‌شود. `GameUi.BuildMenuOverlay` دکمهٔ شروع و یک ورودی مشترک به گاراژ و خرید می‌سازد. کیف پول و داشبورد هنوز به صحنه وابسته‌اند.
++- گاراژ هشت خودرو دارد. سه Prefab جدید به انتهای آرایهٔ صحنه اضافه شده‌اند تا ترتیب ذخیره‌های قبلی حفظ شود. مشخصات و قیمت را با `CarCatalog` و چیدمان دو ردیف چهار‌تایی `GameUi` هماهنگ کنید. آیکون‌ها از آرایهٔ `GameManager.garageIcons` در MainLevel و فرمان از `CarData.SteeringWheelSprite` می‌آیند.
++- در نیترو، خودرو فاصلهٔ خود را روی مسیر دنبال می‌کند. جست‌وجوی نزدیک‌ترین نقطه به بازهٔ مسیر هر قطعه محدود شده تا در تقاطع پل شاخه عوض نشود. پس از سه ثانیه، `HandBackControl` به مدت ۱٫۵ ثانیه هدایت را تدریجی برمی‌گرداند. فرمان ثابت از قبلِ نیترو تا رهاکردن یا تغییر بیش از ۱۲ درجه نادیده گرفته می‌شود.
++- هنگام دریفت هم‌جهت دیوار، `Car.UpdateEdgeProximity` سرعت عرضی را برای فاصلهٔ هدف ۱٫۰۵ واحد از مرکز بدنه تنظیم می‌کند. فرمان خروج، رهاشدن دیوار یا کندی چاله کمک را قطع می‌کند. امتیاز از مسیر قبلی `EdgeDrifting` ثبت می‌شود. افکت جرقه کنار دیوار، حرکت دوربین و تپش کارت دریفت به Reduce Motion احترام می‌گذارند.
++- `RoadCreator` برای ایستگاه عادی و اضطراری یک برنامهٔ مشترک دارد. ایستگاه روی قطعهٔ مستقیم نوع صفر قرار می‌گیرد. محدودهٔ فرزند پمپ غیرفعال است و محدودهٔ عرض جاده پس از عبور مصرف می‌شود. فاصلهٔ برنامه‌ریزی‌شده ۲۸ واحد و حداقل اضطراری ۲۱ واحد است.
++
++## نقشهٔ کد و دارایی‌ها
++
++| بخش | مسیر و مسئولیت |
++|---|---|
++| وضعیت و ورود به بازی | [GameManager](../Assets/Scritps/+Managers/GameManager.cs) خودرو را از Prefab انتخاب‌شده می‌سازد و انتقال‌ها را به `IGameStateController` اعلام می‌کند. حالت‌ها شامل `Initialize`، `Menu`، `Play`، `WaitLose`، `ShowAd`، `Contnue`، `Finish` و `Restart` هستند. [MenuManager](../Assets/Scritps/+Managers/MenuManager.cs) به منو و پنل‌های صحنه وصل است. |
++| خودرو و کنترل | [Car](../Assets/Scritps/Car/Car.cs) منطق فرمان، دریفت، سوخت، برخورد، بوست و هدایت نیترو را دارد. [CarData](../Assets/Scritps/Car/CarData.cs) دادهٔ خودرو را نگه می‌دارد. Prefabهای انتخاب خودرو زیر [Car Variants](../Assets/Prefabs/Car%20Variants) هستند. |
++| تولید مسیر | [RoadCreator](../Assets/Scritps/Road/RoadCreator.cs) تکه‌ها را می‌چیند، تکه‌های پشت خودرو را حذف می‌کند و از فاصله روی مسیر برای جای ایستگاه، چاله و مانع استفاده می‌کند. Prefabهای مسیر در [Roads](../Assets/Prefabs/Roads) قرار دارند. |
++| پلیس | [PursuitDirector](../Assets/Scritps/Juice/PursuitDirector.cs) فاز، فشار، چاله و هماهنگی تعداد تعقیب‌کننده‌ها را مدیریت می‌کند. [PoliceCenter](../Assets/Scritps/+Managers/PoliceCenter.cs) خودروهای پلیس را می‌سازد و پاک می‌کند. رفتار هر خودرو در [Police](../Assets/Scritps/Car/Police.cs) است. |
++| HUD، منو و بازخورد | [JuiceBootstrap](../Assets/Scritps/Juice/JuiceBootstrap.cs) در صحنه‌های دارای GameManager، مؤلفه‌های `ScoreManager`، `JuiceFx`، `GameUi` و `PursuitDirector` را می‌سازد. [GameUi](../Assets/Scritps/Juice/GameUi.cs) رابط uGUI را در زمان اجرا می‌سازد و با UI صحنه تعامل دارد. [UiKit](../Assets/Scritps/Juice/UiKit.cs) منابع `Resources/UiArt` و فونت‌های TMP را می‌خواند. |
++| دوربین، صدا و زمان | [CameraManager](../Assets/Scritps/+Managers/CameraManager.cs) دوربین، زوم و لرزش را مدیریت می‌کند. [JuiceRuntime](../Assets/Scritps/Juice/JuiceRuntime.cs) میزبان پایدار hit-stop و صداست. [Sfx](../Assets/Scritps/Juice/Sfx.cs) صداها را از `Resources/Sfx` می‌گیرد. [JuiceSettings](../Assets/Scritps/Juice/JuiceSettings.cs) تنظیمات صدا، لرزش، کاهش حرکت، فلش و بازخورد لمسی را ذخیره می‌کند. |
++| پیشرفت و اقتصاد | [ScoreManager](../Assets/Scritps/Juice/ScoreManager.cs) خلاصهٔ ران را می‌سازد و [LeaderboardSystem](../Assets/Scritps/Juice/LeaderboardSystem.cs) ده رکورد برتر محلی را نگه می‌دارد. [GameManager](../Assets/Scritps/+Managers/GameManager.cs) مالک کیف پول و انتخاب/خرید خودرو است. [MissionControler](../Assets/Scritps/+Managers/MissionControler.cs) مأموریت‌ها، مأموریت روزانه و پاداش روزانه را دارد. |
++| تبلیغ و سرویس‌ها | [AdvertiseManager](../Assets/Scritps/+Managers/AdvertiseManager.cs) تبلیغ پاداشی Tapsell را برای احیا، سکهٔ فروشگاه و دوبرابرکردن پاداش ران مدیریت می‌کند. اجرا روی بیلد دستگاه Android/iOS فعال است. کد SDK در `Assets/Tapsell` و فایل‌های پلتفرم زیر `Assets/Plugins` هستند. `ServerManager` در صحنه ثبت شده و کد دریافت زمان HTTP دارد. پاداش‌های روزانهٔ فعلی از زمان محلی دستگاه استفاده می‌کنند. |
++| صحنه‌ها و مسیرهای دیگر | `MainLevel 1.unity` و `Test_GamePlay_Imported.unity` در مخزن هستند. صحنهٔ واردشده از `CarController` و ورودی‌های جداگانهٔ خودرو استفاده می‌کند. برای تغییر رفتار، زنجیرهٔ ارجاع همان صحنه و Prefab را دنبال کنید. دموی Epic Toon FX و ابزار Amulay زیرمجموعهٔ دارایی‌های جانبی‌اند. |
++
++### ذخیرهٔ بازیکن
++
++`PlayerPrefs` محلی است. کلیدهای اصلی شامل `Money`، `SelectedCarIndex`، `CarUnlocked_<index>`، `FirstPlay`، `RonRun.Leaderboard.v1`، پیشوند `Juice.` و خانواده‌های `Mission.*`، `Daily.*` و `DailyMission.*` هستند. انتقال مخزن حافظهٔ توسعه را منتقل می‌کند. داده‌های بازیکن روی همان نصب نگهداری می‌شوند. برای تغییر کلید، شناسهٔ مأموریت یا ترتیب خودروها، ذخیرهٔ قبلی را در بازبینی لحاظ کنید.
++
++## سابقه و تصمیم‌های ثبت‌شده
++
++- `e29dd3b` بازخورد رانندگی، امتیاز، تنظیمات، جدول رکورد و UI را همراه دو گزارش اولیه ثبت کرد. [گزارش تحلیل حس بازی](../juice-report.md) · [گزارش تغییرات](../juice-changes.md)
++- `f916c32` فایل‌های صحنه و Prefabهای مسیر واردشده را اضافه کرد. `850019e` UI و منابع گرافیکی، اقتصاد، مأموریت‌ها و جایگاه‌های تبلیغ را توسعه داد. `ffaeff1` تولید مسیر، فازهای تعقیب، نیتروی خودکار، چاله و edge drift را تغییر داد. جزئیات دقیق هر تغییر با `git show <commit>` در دسترس است.
++- دو گزارش قدیمی شواهد تاریخی‌اند. نتیجهٔ کامپایل ثبت‌شده در آن‌ها مربوط به نسخهٔ آن زمان است. جزئیات جاری از روی کد و تنظیمات این خط پایه ثبت شده است.
++- ترجیح ثبت‌شدهٔ مالک پروژه این است که حافظهٔ توسعه با خود مخزن به حساب دیگر منتقل شود. دو مرجع درخواستی برای کارهای بعدی [Awesome GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) و [Unity Technologies Skills](https://github.com/Unity-Technologies/skills) هستند. راهنمای مناسب را با نسخهٔ واقعی Unity تطبیق دهید.
++
++## وضعیت تأیید و بررسی‌های باز
++
++بازبینی اولیه ایستا بود. تاریخچهٔ Git، تنظیمات و ارجاع اسکریپت‌های صحنه بررسی شد. Unity Editor در این محیط در دسترس نبود. کامپایل، Play Mode، کیفیت کنترل لمسی و اجرای SDK روی دستگاه برای این نسخه تأیید نشده‌اند. فایل‌های `Test_CarBoostCheker.cs` و `WeaponesInputTest.cs` اسکریپت‌های کمکی‌اند. مجموعهٔ تست خودکار اختصاصی پروژه در فایل‌های ثبت‌شده پیدا نشد.
++
++| سناریوی بررسی | آنچه باید در اجرا تأیید شود |
++|---|---|
++| ورود، باخت و شروع مجدد | منو به Play می‌رود. باخت یک نتیجه ثبت می‌کند. Retry صحنه را باز می‌کند و صدا و زمان به وضعیت صحیح برمی‌گردند. |
++| رانندگی و جاده | فرمان کیبورد و لمس، تداوم قطعات، سوخت‌گیری عادی و اضطراری، ثبت امتیاز دریفت، چاله و مانع روی مسیر. |
++| تعقیب و نیترو | گذشتن از آستانهٔ فاز، شروع و پایان هدایت خودکار، بازگشت وضعیت برخوردها، فشار پلیس و رفتار دو برخورد با چاله. |
++| مکث، hit-stop و احیا | ترتیب نوشتن `Time.timeScale` و `AudioListener.pause` در توقف، ضربه، باخت، تبلیغ، ادامه و Retry. روی موبایل مسیر موفق، رد و timeout تبلیغ هم بررسی شود. |
++| ذخیره و رابط | بازراه‌اندازی برنامه پس از خرید و انتخاب خودرو، ثبت رکورد، مطالبهٔ پاداش و تغییر روز. UI در صفحه‌های موبایل با نسبت‌های مختلف و safe area بررسی شود. |
++| کارایی | ساخت و حذف قطعات مسیر و موانع با `Instantiate` و `Destroy` در ران طولانی روی دستگاه هدف پروفایل شود. هزینهٔ این بخش هنوز اندازه‌گیری نشده است. |
++
++## ثبت تغییرات بعدی
++
++در هر تغییر مهم، بخش‌های مرتبط بالا را به‌روز کنید و یک ردیف کوتاه به جدول زیر اضافه کنید. تصمیم و دلیل، فایل‌ها یا کامیت مرتبط، آزمون واقعاً انجام‌شده و کار باز را ثبت کنید. اگر نتیجه فقط از خواندن کد به دست آمده، همان را بنویسید. جزئیات پیاده‌سازی را به کد، کامیت یا گزارش مرتبط ارجاع دهید.
++
++| مرجع | تغییر و دلیل | تأیید | کار باز |
++|---|---|---|---|
++| خط پایهٔ `ffaeff1` | حافظهٔ اولیه به درخواست مالک در خود پروژه ثبت شد تا از حساب دیگر قابل ادامه باشد. | مطالعهٔ ایستا و تطبیق تاریخچه و پیکربندی | اجرای سناریوهای بالا در Unity و روی دستگاه |
++| پس از `4d51ac2` | بازطراحی منو، گاراژ هشت‌تایی، کمک دریفت کنار دیوار، تحویل تدریجی فرمان و ایستگاه‌های مستقیم تک‌مصرف | بررسی نحو C#، ارجاع‌های صحنه و Prefab، مدل عددی مستقل روی پنج مسیر و کنترل فاصلهٔ دیوار | تست Play Mode روی پل و پیچ تند، کنترل لمسی و فرمان نگه‌داشته، ذخیرهٔ خرید، UI گوشی و یک‌بار ثبت سوخت در هر ایستگاه |

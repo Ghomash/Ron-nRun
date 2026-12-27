@@ -26,16 +26,11 @@ public class RoadCreator : MonoBehaviour, IGameStateController
     // --- Stations -----------------------------------------------------------
     private const float FirstStationDistance = 17f;
     private const float FuelStationInterval = 28f;
-    private const float StationUsableStart = 0.4f;
-    private const float StationUsableDepth = 5.4f;
-    private const float StationFeedMargin = 0.2f;
+    private const int StraightRoad = 0;
     private const float StationCoverDepth = 5.2f;
     private const float StationClearAheadRange = 7.2f;
     private const float EmergencyFuelThreshold = 0.35f;
-    private const float EmergencyAheadDistance = 20f;
-    private const float EmergencyMinAhead = 8f;
-    private const float EmergencyRoadFeedMargin = 0.2f;
-    private const float StaleStationBehind = 2f;
+    private const float MinimumStationSpacing = 21f;
 
     // --- Hazards ------------------------------------------------------------
     private const float PotholeLocalStart = 0.32f;
@@ -87,6 +82,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
     private float _carArc;
     private Vector2 _carTangent = Vector2.up;
     private bool _carArcValid;
+    private float _lastStationArc = float.NegativeInfinity;
     private float _nextStationArc = -1f;
     private float _noHazardUntilArc;
 
@@ -167,7 +163,9 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         {
             if (startPoint == null) return false;
 
-            int randomRoadType = Random.Range(0, roadMaxType);
+            // Reserve a full straight piece when a station is due, even on long chains of bends.
+            bool stationDue = _nextStationArc >= 0f && _trackArc >= _nextStationArc;
+            int randomRoadType = stationDue && attempt == 0 ? StraightRoad : Random.Range(0, roadMaxType);
             Road prefab = roadPrefabs[Mathf.Clamp(randomRoadType, 0, roadPrefabs.Length - 1)];
             if (prefab == null) continue;
 
@@ -243,8 +241,8 @@ public class RoadCreator : MonoBehaviour, IGameStateController
 
             if (GameManager.gameState == GameState.Play)
             {
-                SpawnHazardOnRoad(info);
                 TryPlaceNextStation();
+                if (!info.hasStation) SpawnHazardOnRoad(info);
             }
             return true;
         }
@@ -338,8 +336,12 @@ public class RoadCreator : MonoBehaviour, IGameStateController
             if (_nextStationArc < 0f && _carArcValid)
                 _nextStationArc = _carArc + FirstStationDistance;
 
+            if (car.fule < EmergencyFuelThreshold && _lastStationArc + StationCoverDepth < _carArc)
+            {
+                float earliest = Mathf.Max(_lastStationArc + MinimumStationSpacing, _carArc + 8f);
+                _nextStationArc = Mathf.Min(_nextStationArc, earliest);
+            }
             TryPlaceNextStation();
-            TryPlaceEmergencyStation(car);
         }
     }
 
@@ -399,12 +401,14 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         return road != null ? (Vector2)road.transform.position : Vector2.zero;
     }
 
-    private float NearestArcOnInfo(RoadInfo info, Vector2 pos, out float sqrDist)
+    private float NearestArcOnInfo(RoadInfo info, Vector2 pos, out float sqrDist, float minArc = float.MinValue, float maxArc = float.MaxValue)
     {
         float bestDist = float.MaxValue;
         float bestArc = info.arcStart;
         for (int i = 0; i < info.world.Length - 1; i++)
         {
+            // The overpass crosses itself within one prefab. Filter individual segments too.
+            if (info.arcStart + info.cum[i + 1] < minArc || info.arcStart + info.cum[i] > maxArc) continue;
             Vector2 a = info.world[i];
             Vector2 b = info.world[i + 1];
             Vector2 ab = b - a;
@@ -438,7 +442,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         {
             RoadInfo info = _active[i];
             if (info.arcEnd < minArc || info.arcStart > maxArc) continue;
-            float arc = NearestArcOnInfo(info, pos, out float d);
+            float arc = NearestArcOnInfo(info, pos, out float d, minArc, maxArc);
             if (d < bestDist) { bestDist = d; bestArc = arc; found = true; }
         }
 
@@ -477,47 +481,16 @@ public class RoadCreator : MonoBehaviour, IGameStateController
     {
         if (_nextStationArc < 0f || _active.Count == 0 || fuleStationPrefab == null) return;
 
-        if (_nextStationArc < _carArc - StaleStationBehind)
-            _nextStationArc = _carArc + FirstStationDistance;
-
-        for (int i = 0; i < _active.Count; i++)
+        foreach (RoadInfo info in _active)
         {
-            RoadInfo info = _active[i];
-            if (info.hasStation) continue;
-            if (_nextStationArc > info.arcEnd - StationFeedMargin) continue;
+            if (info.hasStation || info.road.roadTypeIndex != StraightRoad) continue;
+            if (info.arcStart < _nextStationArc || info.arcStart < _carArc + 6f) continue;
+            if (info.length < StationCoverDepth) continue;
 
-            float minArc = info.arcStart + StationUsableStart;
-            float maxArc = Mathf.Max(minArc, info.arcEnd - StationUsableDepth);
-            float stationArc = Mathf.Clamp(_nextStationArc, minArc, maxArc);
-            PlaceStation(info, stationArc);
-            _nextStationArc = stationArc + FuelStationInterval;
-            _noHazardUntilArc = stationArc + StationCoverDepth + 1f;
-            return;
-        }
-    }
-
-    private void TryPlaceEmergencyStation(Car car)
-    {
-        if (car == null || fuleStationPrefab == null || _active.Count == 0) return;
-        if (car.fule >= EmergencyFuelThreshold) return;
-        if (_nextStationArc >= 0f && _nextStationArc - _carArc <= EmergencyAheadDistance) return;
-
-        float desiredArc = _carArc + EmergencyAheadDistance;
-        for (int i = 0; i < _active.Count; i++)
-        {
-            RoadInfo info = _active[i];
-            if (info.hasStation) continue;
-            if (info.arcEnd < desiredArc + EmergencyRoadFeedMargin) continue;
-
-            float minArc = info.arcStart + StationUsableStart;
-            float maxArc = Mathf.Max(minArc, info.arcEnd - StationUsableDepth);
-            float stationArc = Mathf.Clamp(desiredArc, minArc, maxArc);
-            if (stationArc < _carArc + EmergencyMinAhead) return;
-
-            ClearHazardsOnRoad(info);
-            PlaceStation(info, stationArc);
-            _nextStationArc = stationArc + FuelStationInterval;
-            ClearHazardsAhead(stationArc - 0.5f, StationClearAheadRange);
+            // The prefab's artwork is already centred 3.37 units ahead of its root.
+            PlaceStation(info, info.arcStart);
+            _lastStationArc = info.arcStart;
+            _nextStationArc = _lastStationArc + FuelStationInterval;
             return;
         }
     }
@@ -537,11 +510,15 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         go.name = "FuelStation_" + Mathf.RoundToInt(globalArc);
         go.tag = "FuelStation";
 
+        // The child artwork carries a legacy capsule. Only the lane-wide box grants fuel.
+        foreach (Collider2D child in go.GetComponentsInChildren<Collider2D>(true))
+            if (child.gameObject != go) child.enabled = false;
+
         BoxCollider2D trigger = go.GetComponent<BoxCollider2D>();
         if (trigger == null) trigger = go.AddComponent<BoxCollider2D>();
         trigger.isTrigger = true;
         trigger.size = new Vector2(4.6f, StationCoverDepth);
-        trigger.offset = new Vector2(0f, StationCoverDepth * 0.5f);
+        trigger.offset = new Vector2(0f, info.length * 0.5f);
 
         info.hasStation = true;
         info.stationArc = globalArc;
@@ -709,6 +686,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
 
     public void OnMenuAction(GameState previousState)
     {
+        _lastStationArc = float.NegativeInfinity;
         _nextStationArc = -1f;
         _noHazardUntilArc = 0f;
     }
@@ -743,6 +721,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
 
     public void OnRestartAction(GameState previousState)
     {
+        _lastStationArc = float.NegativeInfinity;
         _nextStationArc = -1f;
         _noHazardUntilArc = 0f;
     }

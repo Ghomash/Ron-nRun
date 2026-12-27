@@ -34,6 +34,8 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     private void Start()
     {
         UpdateMoneyText();
+        if (streeringWheelImage != null && Car.instance != null)
+            streeringWheelImage.sprite = Car.instance.GetStreeringWheelSprite();
 
         if (carDetails != null && GameManager.instance != null)
         {
@@ -127,21 +129,21 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     }
     public void SelectCar(int index)
     {
-        if (carDetails == null || index < 0 || index >= carDetails.Length) return;
-        if (index != GameManager.selectedCarIndex)
+        CarData data = GameManager.instance.GetCarData(index);
+        if (data == null || !data.IsUnlock) return;
+        int previous = GameManager.selectedCarIndex;
+        if (index != previous)
         {
-            if (carDetails[GameManager.selectedCarIndex] != null) carDetails[GameManager.selectedCarIndex].Deselect();
+            if (carDetails != null && previous >= 0 && previous < carDetails.Length && carDetails[previous] != null)
+                carDetails[previous].Deselect();
             GameManager.instance.SetSelectCarIndex(index);
-            if (streeringWheelImage != null && carDetails[index] != null && carDetails[index].carData != null)
-            {
-                streeringWheelImage.sprite = carDetails[index].carData.SteeringWheelSprite;
-            }
             if (animator != null) animator.SetTrigger("SelectCar");
         }
-        if (carDetails[index] == null || carDetails[index].carData == null) return;
+        if (streeringWheelImage != null) streeringWheelImage.sprite = data.SteeringWheelSprite;
+        if (carSelectionPanel == null || !carSelectionPanel.gameObject.activeInHierarchy) return;
         if (carSelectionPanelBarsAimation != null) StopCoroutine(carSelectionPanelBarsAimation);
         if (isActiveAndEnabled)
-            carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(carDetails[index].carData));
+            carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(data));
     }
     public bool BuyCar(int index)
     {

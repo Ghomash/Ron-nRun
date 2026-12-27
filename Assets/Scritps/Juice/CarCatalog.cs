@@ -19,7 +19,10 @@ public static class CarCatalog
         "Street Bruiser",
         "Turbo Bolt",
         "Night Runner",
-        "Drift King"
+        "Drift King",
+        "Alley Fox",
+        "Iron Comet",
+        "Apex GT"
     };
 
     private static readonly string[] Taglines =
@@ -27,8 +30,11 @@ public static class CarCatalog
         "Light and forgiving. Easy to flick into a slide.",
         "Heavy body with stable lines and planted cornering.",
         "Explosive acceleration built for short, sharp bursts.",
-        "Highest top speed for long, sweeping drifts.",
-        "Razor steering and maximum control. Master the chain."
+        "High top speed for long, sweeping drifts.",
+        "Sharp steering for long drift chains.",
+        "Light and nimble. Quick to change direction.",
+        "Heavy and fast. Turn in early for tight bends.",
+        "Balanced steering with strong acceleration."
     };
 
     private static readonly string[] ShortNames =
@@ -37,7 +43,10 @@ public static class CarCatalog
         "Bruiser",
         "Bolt",
         "Runner",
-        "King"
+        "King",
+        "Fox",
+        "Comet",
+        "Apex"
     };
 
     private static readonly string[] FallbackTaglines =

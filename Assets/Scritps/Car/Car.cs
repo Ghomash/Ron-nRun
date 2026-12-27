@@ -56,14 +56,17 @@ public class Car : MonoBehaviour,IGameStateController
     private const float BoostZoomPunch = 0.1f;
 
     // --- Phase rush / pothole / edge-drift tuning -------------------------
-    private const float EdgeProbeLateral = 0.2f;
-    private const float EdgeProbeForward = 0.5f;
-    private const float EdgeProbeNormalLength = 1.55f;
-    private const float EdgeProbeBoostLength = 2.0f;
-    private const float EdgeProximityThreshold = 0.02f;
+    private const float EdgeTargetDistance = 1.05f;
+    private const float EdgeEntryDistance = 1.38f;
+    private const float EdgeReleaseDistance = 1.65f;
     private const float PhaseAutopilotLookAhead = 1.15f;
-    private const float PhaseAutopilotMinTurnRate = 720f;
-    private const float PhaseAutopilotMinAlign = 0.55f;
+    private float _edgeSide;
+    private float _slideSign;
+    private float _edgeCooldown;
+    private float _sparkTimer;
+    private float _phaseArc;
+    private bool _heldThroughRush;
+    private float _heldSteeringAngle;
     private const float PotholeSlowDuration = 1.15f;
     private const float PotholeSlowCapFactor = 0.55f;
     private const int EdgeHitCapacity = 8;
@@ -88,14 +91,13 @@ public class Car : MonoBehaviour,IGameStateController
     private bool[] _savedColliderTriggers;
     private float _edgeProximity;
     private readonly RaycastHit2D[] _edgeHits = new RaycastHit2D[EdgeHitCapacity];
-    private ContactFilter2D _edgeFilter;
-    private bool _edgeFilterReady;
+    private readonly ContactFilter2D _edgeFilter = new ContactFilter2D { useTriggers = false };
 
     public bool IsPhaseAutopilot => _phaseAutopilot;
     public bool PhaseDecayActive => _phaseDecayTimer > 0f;
     public bool PotholeSlowed => _potholeSlowTimer > 0f;
     public float EdgeProximity => _edgeProximity;
-    public bool EdgeDrifting => drifting && isEngineOn && _edgeProximity > EdgeProximityThreshold;
+    public bool EdgeDrifting => drifting && isEngineOn && _edgeSide != 0f;
     public bool EdgeBoosted => EdgeDrifting && boosting;
     public float BaseMaxSpeed => carData != null ? Mathf.Max(0.01f, carData.MovementMaxSpeed) : 8f;
 
@@ -111,7 +113,6 @@ public class Car : MonoBehaviour,IGameStateController
     [HideInInspector] public float rpm = 0;
     private float rpmPerSecend = .05f;
 
-    private Vector2 steeringWheelPosition; //get from game manager
 
     private Vector2[] followPoints = new Vector2[30];
     private int fIndex = 0;
@@ -163,7 +164,6 @@ public class Car : MonoBehaviour,IGameStateController
         SpriteRenderer bodyRenderer = GetComponent<SpriteRenderer>();
         if (bodyRenderer == null) bodyRenderer = carSpriteRenderer;
         if (bodyRenderer != null) bodyRenderer.sprite = carData.CarSprite;
-        if (Dashboard.instance != null) steeringWheelPosition = Dashboard.instance.steeringWheelPosition;
 
         rpmPerSecend = carData.MovementMaxSpeed * carData.MovementMaxSpeed / 1000f;
     }
@@ -185,6 +185,7 @@ public class Car : MonoBehaviour,IGameStateController
             if (_phaseAutopilot)
             {
                 isAutoDrive = true;
+                if (_heldThroughRush && !ReadSteering(out _)) _heldThroughRush = false;
                 steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, 0f, carData.RotationMaxSpeed * 3f * Time.deltaTime);
             }
             else
@@ -279,7 +280,8 @@ public class Car : MonoBehaviour,IGameStateController
         if (isEngineOn)
         {
             if (_phaseAutopilot) PhaseAutopilotMovement();
-            else Movement();
+            else if (PhaseDecayActive) HandBackControl();
+            else if (!EdgeDrifting) Movement();
             Effects();
             CheckActions();
         }
@@ -293,32 +295,54 @@ public class Car : MonoBehaviour,IGameStateController
         if (rigidbody == null || carData == null) return;
         float dt = Time.fixedDeltaTime;
         Vector2 pos = rigidbody.position;
-        Vector2 target = pos + (Vector2)transform.up * PhaseAutopilotLookAhead;
-        Vector2 tangent = Vector2.up;
-
         RoadCreator road = RoadCreator.instance;
-        bool sampled = road != null && road.SamplePath(pos, PhaseAutopilotLookAhead, out target, out tangent);
-        Vector2 toTarget = target - pos;
-        if (!sampled || toTarget.sqrMagnitude < 0.0001f)
+        if (road == null || !road.CarArcValid)
         {
-            Vector2 vel = rigidbody.linearVelocity;
-            tangent = vel.sqrMagnitude > 0.01f ? vel.normalized : (Vector2)transform.up;
-        }
-        else
-        {
-            tangent = toTarget.normalized;
+            EndPhaseAutopilot(0f);
+            return;
         }
 
-        float targetAngle = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg - 90f;
-        float turnRate = Mathf.Max(PhaseAutopilotMinTurnRate, carData.RotationMaxSpeed * 3f);
-        float nextAngle = Mathf.MoveTowardsAngle(rigidbody.rotation, targetAngle, turnRate * dt);
-        rigidbody.MoveRotation(nextAngle);
+        // Advance along the same branch even when another lane passes directly overhead.
+        _phaseArc += _phaseAutopilotSpeed * dt;
+        Vector2 next = road.EvaluateTrackArc(_phaseArc, out Vector2 tangent);
+        Vector2 delta = next - pos;
+        rigidbody.linearVelocity = Vector2.ClampMagnitude(delta / dt, _phaseAutopilotSpeed * 1.2f);
         rigidbody.angularVelocity = 0f;
+        rigidbody.MoveRotation(Vector2.SignedAngle(Vector2.up, tangent));
+    }
 
-        float rad = nextAngle * Mathf.Deg2Rad;
-        Vector2 heading = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
-        float align = Mathf.Clamp(Vector2.Dot(heading, tangent), PhaseAutopilotMinAlign, 1f);
-        rigidbody.linearVelocity = heading * _phaseAutopilotSpeed * align;
+    private void HandBackControl()
+    {
+        RoadCreator road = RoadCreator.instance;
+        if (road == null || !road.CarArcValid)
+        {
+            Movement();
+            return;
+        }
+
+        float dt = Time.fixedDeltaTime;
+        float progress = 1f - _phaseDecayTimer / _phaseDecayDuration;
+        float manual = Mathf.SmoothStep(0f, 1f, progress);
+        float speed = Mathf.Lerp(_phaseAutopilotSpeed, BaseMaxSpeed, Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, progress * 2f)));
+        if (PotholeSlowed) speed = BaseMaxSpeed * PotholeSlowCapFactor;
+        Vector2 pos = rigidbody.position;
+        float arc = road.TrackArc(pos, road.CarArc, 3f);
+        Vector2 ahead = road.EvaluateTrackArc(arc + PhaseAutopilotLookAhead, out Vector2 tangent);
+        Vector2 guide = (ahead - pos).normalized;
+        if (guide.sqrMagnitude < 0.01f) guide = tangent;
+
+        // Fade the correction rate as well as the speed. A held input builds authority gradually.
+        float turn = Mathf.Clamp(steeringWheelAngle / steeringWheelMaxAngle, -1f, 1f);
+        float angle = rigidbody.rotation + turn * carData.RotationMaxSpeed * dt * manual;
+        // Retain more guidance through tight bends while the driver is still centred.
+        float neutralGuidance = 24f * (1f - progress * progress);
+        float steeringGuidance = 14f * (1f - manual);
+        float guidance = Mathf.Lerp(neutralGuidance, steeringGuidance, Mathf.Abs(turn));
+        float correction = 1f - Mathf.Exp(-guidance * dt);
+        angle = Mathf.LerpAngle(angle, Vector2.SignedAngle(Vector2.up, guide), correction);
+        rigidbody.MoveRotation(angle);
+        Vector2 heading = Quaternion.Euler(0f, 0f, angle) * Vector3.up;
+        rigidbody.linearVelocity = Vector2.Lerp(guide, heading, manual).normalized * speed;
     }
 
     /// <summary>Starts a collider-safe nitro rush toward the road ahead.</summary>
@@ -334,6 +358,10 @@ public class Car : MonoBehaviour,IGameStateController
             }
         }
 
+        RoadCreator track = RoadCreator.instance;
+        _phaseArc = track != null && rigidbody != null ? track.TrackArc(rigidbody.position, track.CarArc, 3f) : 0f;
+        _edgeSide = 0f;
+        _heldThroughRush = ReadSteering(out _heldSteeringAngle);
         _phaseAutopilot = true;
         _phaseAutopilotSpeed = Mathf.Max(0.01f, speed);
         _phaseAutopilotTimer = Mathf.Max(0f, duration);
@@ -382,6 +410,8 @@ public class Car : MonoBehaviour,IGameStateController
     {
         _phaseAutopilot = false;
         _phaseAutopilotTimer = 0f;
+        _edgeSide = 0f;
+        _heldThroughRush = false;
         _phaseAutopilotSpeed = 0f;
         _phaseDecayTimer = 0f;
         _phaseDecayDuration = 0f;
@@ -419,37 +449,67 @@ public class Car : MonoBehaviour,IGameStateController
 
     private void UpdateEdgeProximity()
     {
-        if (!drifting || !isEngineOn || _phaseAutopilot)
+        float dt = Time.fixedDeltaTime;
+        _edgeCooldown = Mathf.Max(0f, _edgeCooldown - dt);
+        bool riding = _edgeSide != 0f;
+        _edgeProximity = 0f;
+        RoadCreator road = RoadCreator.instance;
+        if (!drifting || !isEngineOn || isAutoDrive || PhaseDecayActive || PotholeSlowed ||
+            GameManager.gameState != GameState.Play || road == null || !road.CarArcValid ||
+            _edgeCooldown > 0f || DriftAngle > 58f || rigidbody.linearVelocity.magnitude < 2.5f)
         {
-            _edgeProximity = 0f;
+            _edgeSide = 0f;
             return;
         }
 
-        if (!_edgeFilterReady)
-        {
-            _edgeFilter = new ContactFilter2D { useTriggers = false, useLayerMask = false, useDepth = false };
-            _edgeFilterReady = true;
-        }
-
-        float len = boosting ? EdgeProbeBoostLength : EdgeProbeNormalLength;
-        float best = 0f;
+        Vector2 forward = road.CarTangent;
+        Vector2 right = new Vector2(forward.y, -forward.x);
+        Vector2 velocity = rigidbody.linearVelocity;
+        float limit = riding ? EdgeReleaseDistance : EdgeEntryDistance;
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 origin = transform.TransformPoint(new Vector3(side * EdgeProbeLateral, -EdgeProbeForward, 0f));
-            Vector2 dir = (Vector2)transform.right * side;
-            int count = Physics2D.Raycast(origin, dir, _edgeFilter, _edgeHits, len);
+            if (riding && side != _edgeSide) continue;
+            int count = Physics2D.Raycast(rigidbody.position, right * side, _edgeFilter, _edgeHits, limit);
             for (int i = 0; i < count; i++)
             {
                 RaycastHit2D hit = _edgeHits[i];
-                Collider2D col = hit.collider;
-                if (col == null) continue;
-                if (col == collider2D || col == fallbackCollider || col.attachedRigidbody == rigidbody) continue;
-                if (!col.CompareTag("Road")) continue;
-                float proximity = Mathf.Clamp01(1f - hit.distance / len);
-                if (proximity > best) best = proximity;
+                if (hit.distance <= 0f || !hit.collider.CompareTag("Road")) continue;
+                if (Physics2D.GetIgnoreLayerCollision(gameObject.layer, hit.collider.gameObject.layer)) continue;
+                Vector2 normal = hit.normal;
+                Vector2 along = new Vector2(normal.y, -normal.x) * side;
+                if (Vector2.Dot(along, forward) < 0.8f || Vector2.Dot(velocity.normalized, along) < 0.76f) continue;
+                // Positive steering rotates left. Steering away always wins over the assist.
+                if (steeringWheelAngle * side > steeringWheelMaxAngle * 0.38f) continue;
+                if (!riding)
+                {
+                    if (Vector2.Dot(velocity.normalized, normal) > 0.18f) continue;
+                    _edgeSide = side;
+                    _slideSign = Mathf.Sign(Vector2.SignedAngle(along, transform.up));
+                    _sparkTimer = 0f;
+                    if (!JuiceSettings.ReduceMotion && CameraManager.instance != null)
+                        CameraManager.instance.AddKick(normal * 0.08f, side * 0.65f, 0.07f);
+                    JuiceSettings.HapticLight();
+                    Sfx.PlayEdgeBonus();
+                }
+
+                float clearance = Vector2.Dot(rigidbody.position - hit.point, normal);
+                _edgeProximity = Mathf.Clamp01(1f - clearance / EdgeReleaseDistance);
+                float correction = Mathf.Clamp((EdgeTargetDistance - clearance) * 7f, -1.6f, 2.5f);
+                float speed = Mathf.MoveTowards(velocity.magnitude, BaseMaxSpeed * (boosting ? 1.1f : 1f), 4f * dt);
+                rigidbody.linearVelocity = along * speed + normal * correction;
+                float slideAngle = Vector2.SignedAngle(Vector2.up, along) + _slideSign * 32f;
+                rigidbody.MoveRotation(Mathf.MoveTowardsAngle(rigidbody.rotation, slideAngle, 380f * dt));
+                _sparkTimer -= dt;
+                if (_sparkTimer <= 0f && JuiceFx.instance != null && !JuiceSettings.ReduceMotion)
+                {
+                    JuiceFx.instance.DriftSparks(hit.point + normal * 0.12f, velocity, JuiceFx.Cyan, riding ? 2 : 7);
+                    _sparkTimer = 0.075f;
+                }
+                return;
             }
         }
-        _edgeProximity = Mathf.Clamp01(best);
+        if (riding) _edgeCooldown = 0.35f;
+        _edgeSide = 0f;
     }
 
     /// <summary>Returns a point roughly the given distance behind the car along its recent trail.</summary>
@@ -495,7 +555,7 @@ public class Car : MonoBehaviour,IGameStateController
 
         if (drifting)
         {
-            if (DriftAngle < DriftExitAngle) drifting = false;
+            if (_edgeSide == 0f && DriftAngle < DriftExitAngle) drifting = false;
         }
         else if (DriftAngle >= DriftEnterAngle && speed >= DriftEnterMinSpeed)
         {
@@ -596,11 +656,6 @@ public class Car : MonoBehaviour,IGameStateController
         }
 
         float maxSpeed = maxSpeedBase * (boosting ? 1.1f : 1f);
-        if (_phaseDecayTimer > 0f && _phaseDecayDuration > 0f)
-        {
-            float decay01 = Mathf.Clamp01(_phaseDecayTimer / _phaseDecayDuration);
-            maxSpeed *= 1f + (PursuitDirector.RushSpeedMultiplier - 1f) * decay01;
-        }
         if (_potholeSlowTimer > 0f) maxSpeed *= PotholeSlowCapFactor;
         if (rigidbody.linearVelocity.magnitude > maxSpeed)
             rigidbody.linearVelocity = Vector2.ClampMagnitude(rigidbody.linearVelocity, maxSpeed);
@@ -630,32 +685,39 @@ public class Car : MonoBehaviour,IGameStateController
         lastFrameDrifting = drifting;
     }
 
-    protected virtual void SteeringWheelInput()
+    private static bool ReadSteering(out float angle)
     {
 #if UNITY_EDITOR
         if (Input.GetButton("Horizontal"))
         {
-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, steeringWheelMaxAngle * -Input.GetAxis("Horizontal"), carData.RotationMaxSpeed * Time.deltaTime);
+            angle = -Input.GetAxisRaw("Horizontal") * steeringWheelMaxAngle;
+            return true;
         }
-        else
 #endif
-
-        //Streering wheel rotation;
         if (Input.GetMouseButton(0) && Dashboard.instance != null)
         {
-            Vector2 dirc = (Vector2)Input.mousePosition - Dashboard.instance.steeringWheelPosition; ///* fix this;
-            //Vector2 dirc = (Vector2)Input.mousePosition - steeringWheelPosition;
-
-            // steeringWheelAngle = Mathf.Lerp(steeringWheelAngle, angle, carData.rotationMaxSpeed * Time.deltaTime);
-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, Mathf.Atan2(-dirc.x, dirc.y) * Mathf.Rad2Deg, carData.RotationMaxSpeed * Time.deltaTime);
+            Vector2 direction = (Vector2)Input.mousePosition - Dashboard.instance.steeringWheelPosition;
+            angle = Mathf.Clamp(Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg,
+                -steeringWheelMaxAngle, steeringWheelMaxAngle);
+            return true;
         }
-        else
+        angle = 0f;
+        return false;
+    }
+
+    protected virtual void SteeringWheelInput()
+    {
+        bool held = ReadSteering(out float angle);
+        // A finger resting on the wheel before nitro should not initiate a hard turn on exit.
+        if (_heldThroughRush)
         {
-            // steeringWheelAngle = Mathf.Lerp(steeringWheelAngle, 0, carData.rotationMaxSpeed * 2f * Time.deltaTime);
-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, 0, carData.RotationMaxSpeed * 3f * Time.deltaTime);
-
+            if (!held || Mathf.Abs(angle - _heldSteeringAngle) > 12f)
+                _heldThroughRush = false;
+            else
+                angle = 0f;
         }
-
+        float rate = carData.RotationMaxSpeed * (held ? 1f : 3f);
+        steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, angle, rate * Time.deltaTime);
     }
 
     private void CheckBoosing()
@@ -791,7 +853,8 @@ public class Car : MonoBehaviour,IGameStateController
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (!isEngineOn || isAutoDrive || other == null) return;
+        if (!isEngineOn || other == null) return;
+        if (isAutoDrive && !(_phaseAutopilot && other.CompareTag("FuelStation"))) return;
 
         if (other.CompareTag("RoadBlocker"))
         {
@@ -831,19 +894,19 @@ public class Car : MonoBehaviour,IGameStateController
         }
         else if (other.CompareTag("FuelStation"))
         {
+            if (!other.enabled) return;
+            other.enabled = false;
             if (fule < RefuelThreshold)
             {
                 fule = 1f;
                 if (ScoreManager.instance != null) ScoreManager.instance.NotifyRefuel();
                 if (JuiceFx.instance != null) JuiceFx.instance.Refuel(transform.position, 18);
-                if (CameraManager.instance != null) CameraManager.instance.AddTrauma(0.22f, 0.1f);
             }
         }
     }
 
     private void OnTriggerExit2D(Collider2D other)
     {
-        if (isAutoDrive || _phaseAutopilot) return;
         if (other.CompareTag("SteepRoad"))
         {
             if (this.gameObject.layer == LayerMask.NameToLayer("Default"))

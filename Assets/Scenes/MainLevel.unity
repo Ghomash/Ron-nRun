@@ -6159,6 +6159,14 @@ MonoBehaviour:
   - {fileID: 4202090210836101592, guid: 9e4d79aa8c08da244b392d3e53fe06af, type: 3}
   - {fileID: 4202090210836101592, guid: 3d4c8a16855881c44ae9b9a2d22372ef, type: 3}
   - {fileID: 4202090210836101592, guid: 238a368c920bbc84ea9d2c76cae1ee9b, type: 3}
+  - {fileID: 4202090210836101592, guid: 7e89c506dadc4f2b9bfa31318a27a86b, type: 3}
+  - {fileID: 4202090210836101592, guid: ea4414ba695f4a6cb3f4ab2593216713, type: 3}
+  - {fileID: 4202090210836101592, guid: 0ad79f33260244dd9322e98cbff52913, type: 3}
+  garageIcons:
+  - {fileID: 21300000, guid: 2654a0b44e5f1364baeedfa360eef141, type: 3}
+  - {fileID: 21300000, guid: 5d556e9a0750dc74b9408f7b9eac9d5e, type: 3}
+  - {fileID: 21300000, guid: 3b25abebf4e91134db0aa7ed6be0e989, type: 3}
+  - {fileID: 21300000, guid: 576ba17aec3310346900b164f5416770, type: 3}
 --- !u!4 &995851115
 Transform:
   m_ObjectHideFlags: 0
