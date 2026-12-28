@@ -265,7 +265,7 @@ public class ScoreManager : MonoBehaviour, IGameStateController
             _chainTimer = ChainHoldWindow;
             _bankTimer = BankWindow;
 
-            float angle = Vector2.Angle(car.transform.up, car.velocity);
+            float angle = car.DriftAngle;
             float angleFactor = Mathf.Clamp01(Mathf.InverseLerp(18f, 55f, angle));
             float maxSpeed = car.GetCarData() != null ? Mathf.Max(1f, car.GetCarData().MovementMaxSpeed) : 8f;
             float speedFactor = Mathf.Clamp01(car.movementSpeed / maxSpeed);

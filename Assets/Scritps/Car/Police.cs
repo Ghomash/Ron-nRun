@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 public class Police : MonoBehaviour
 {
     [SerializeField] private Rigidbody2D rigidbody;
@@ -10,31 +8,31 @@ public class Police : MonoBehaviour
     [SerializeField] private float movementMaxSpeed = 7;
 
     private const float PressureSpeedBonus = 4.2f;
-    private const float PressureAccelFactor = 0.55f;
     private const float MaxPoliceSpeed = 40f;
+    private const float PursuitLookAhead = 2.5f;
+    private const float PursuitTurnRate = 360f;
+    private const float ArrivalGain = 4f;
+    private const float MinPlayerGap = 2.8f;
 
-    private int followPointIndex = -1;
-    private Vector2 followPoint = Vector2.zero;
-    private Vector2Int cc = Vector2Int.left;
+    private Vector2 followPoint;
+    private float _trailGap = 5f;
+    private float _roadArc;
+    private bool _roadArcValid;
 
-    public void SnapTowards(Vector2 target, float maxDelta)
+    public void ConfigurePursuit(float trailGap, float initialArc, bool arcValid)
     {
-        if (maxDelta <= 0f) return;
-        Vector2 current = rigidbody != null ? rigidbody.position : (Vector2)transform.position;
-        Vector2 next = Vector2.MoveTowards(current, target, maxDelta);
-        if (rigidbody != null) rigidbody.position = next;
-        transform.position = new Vector3(next.x, next.y, transform.position.z);
-        followPointIndex = -1;
-        followPoint = target;
+        _trailGap = Mathf.Max(MinPlayerGap, trailGap);
+        _roadArc = initialArc;
+        _roadArcValid = arcValid;
     }
 
-    private Vector2 offset; //test
     private void Start()
     {
-        offset = new Vector2(Random.Range(-1f, 1f), 0);
-        RoadCreator road = RoadCreator.instance;
-        if (road == null) return;
-        for (int i = 0; i < 6; i++) road.GetNearestPoint(transform.position, ref cc);
+        if (rigidbody != null)
+        {
+            rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
+            rigidbody.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        }
     }
 
     private void FixedUpdate()
@@ -43,41 +41,50 @@ public class Police : MonoBehaviour
         Car car = Car.instance;
         if (car == null) return;
 
-        followPoint = car.GetNearestPoint(transform.position, ref followPointIndex);
+        float dt = Time.fixedDeltaTime;
         float pressure = PoliceCenter.instance != null ? Mathf.Clamp01(PoliceCenter.instance.Pressure) : 0f;
-        float maxSpeed = Mathf.Min(MaxPoliceSpeed, movementMaxSpeed + pressure * PressureSpeedBonus);
-        float acceleration = movemetAcceleration * (1f + pressure * PressureAccelFactor);
+        float gap = Mathf.Lerp(_trailGap, Mathf.Max(MinPlayerGap, _trailGap - 2f), pressure);
+        float maxSpeed = Mathf.Min(MaxPoliceSpeed, Mathf.Max(movementMaxSpeed, car.BaseMaxSpeed * 1.12f) + pressure * PressureSpeedBonus);
+        RoadCreator road = RoadCreator.instance;
+        Vector2 position = rigidbody.position;
+        float remainingArc = -1f;
 
-        Vector2 toTarget = followPoint - (Vector2)transform.position;
-        rigidbody.AddForce(toTarget.normalized * acceleration * Time.fixedDeltaTime);
-        rigidbody.linearVelocity = Vector2.ClampMagnitude(rigidbody.linearVelocity, maxSpeed);
-        return;
-
-        //followPoint = RoadCreator.instance.GetNearestPoint(transform.position, ref cc);
-        followPoint += offset;
-
-        //because is too far from rob car
-        //if (followPointIndex < -1)
-        //    Destroy(gameObject);
-
-        if (Vector2.Distance(Car.instance.transform.position, transform.position) <4f)
+        // Follow the centre-line by arc length. Steering directly to the car
+        // cut inside curves, could send a chaser towards world origin, and
+        // left the sprite pointing sideways during a pursuit.
+        if (road != null && road.ActiveRoads.Count > 0)
         {
-            //followPoint = Car.instance.transform.position;
-            followPoint = Car.instance.GetNearestPoint(transform.position, ref followPointIndex);
-
-            rigidbody.AddForce((followPoint - (Vector2)transform.position).normalized * movemetAcceleration * Time.fixedDeltaTime);
-            rigidbody.linearVelocity = Vector2.ClampMagnitude(rigidbody.linearVelocity, movementMaxSpeed);
+            _roadArc = road.TrackArc(position, _roadArcValid ? _roadArc : road.CarArc, 12f);
+            _roadArcValid = true;
+            float carArc = road.CarArcValid ? road.CarArc : road.TrackArc(car.transform.position, _roadArc, 16f);
+            float goalArc = Mathf.Max(road.ActiveRoads[0].arcStart, carArc - gap);
+            remainingArc = Mathf.Max(0f, goalArc - _roadArc);
+            float targetArc = Mathf.Min(goalArc, _roadArc + PursuitLookAhead);
+            followPoint = road.EvaluateTrackArc(targetArc, out _);
         }
         else
         {
-            followPoint += offset;
-            Vector2 dirc = followPoint - (Vector2)transform.position;
-            float f = Mathf.Atan2(-dirc.x, dirc.y) * Mathf.Rad2Deg;
-            transform.eulerAngles = new Vector3(0, 0, Mathf.MoveTowardsAngle(transform.eulerAngles.z, f, 300f * Time.deltaTime ));
-            rigidbody.linearVelocity = transform.up*movementMaxSpeed;
+            _roadArcValid = false;
+            followPoint = car.GetTrailPointBehindCar(gap);
         }
-        //rigidbody.AddExplosionForce(-followForce, followPoint, 100);
+
+        Vector2 toTarget = followPoint - position;
+        float desiredSpeed = remainingArc >= 0f
+            ? Mathf.Min(maxSpeed, Mathf.Max(remainingArc * ArrivalGain, toTarget.magnitude * 2f))
+            : Mathf.Min(maxSpeed, toTarget.magnitude * ArrivalGain);
+        Vector2 desiredVelocity = toTarget.normalized * desiredSpeed;
+        float accel = Mathf.Clamp(movemetAcceleration * 0.008f / Mathf.Max(0.1f, rigidbody.mass), 12f, 35f);
+        rigidbody.linearVelocity = Vector2.MoveTowards(rigidbody.linearVelocity, desiredVelocity, accel * dt);
+
+        Vector2 velocity = rigidbody.linearVelocity;
+        if (velocity.sqrMagnitude > 0.04f)
+        {
+            float angle = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg - 90f;
+            rigidbody.MoveRotation(Mathf.MoveTowardsAngle(rigidbody.rotation, angle, PursuitTurnRate * dt));
+        }
+        rigidbody.angularVelocity = 0f;
     }
+
     private void OnTriggerExit2D(Collider2D other)
     {
         //defult = 0;
@@ -88,18 +95,18 @@ public class Police : MonoBehaviour
             {
                 this.gameObject.layer = 8;
 
-                smokeParticle.sortingOrder -= 10;
-                carSpriteRenderer.sortingOrder -= 10;
-                flashLightSpriteRenderer.sortingOrder -= 10;
+                if (smokeParticle != null) smokeParticle.sortingOrder -= 10;
+                if (carSpriteRenderer != null) carSpriteRenderer.sortingOrder -= 10;
+                if (flashLightSpriteRenderer != null) flashLightSpriteRenderer.sortingOrder -= 10;
 
             }
             else if (this.gameObject.layer == 8)
             {
                 this.gameObject.layer = 0;
 
-                smokeParticle.sortingOrder += 10;
-                carSpriteRenderer.sortingOrder += 10;
-                flashLightSpriteRenderer.sortingOrder += 10;
+                if (smokeParticle != null) smokeParticle.sortingOrder += 10;
+                if (carSpriteRenderer != null) carSpriteRenderer.sortingOrder += 10;
+                if (flashLightSpriteRenderer != null) flashLightSpriteRenderer.sortingOrder += 10;
 
             }
         }

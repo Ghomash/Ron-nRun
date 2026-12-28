@@ -166,6 +166,22 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     // --- Menu overlay ------------------------------------------------------
     private RectTransform _menuRoot;
+    private CanvasGroup _menuGroup;
+    private Button _menuPlayButton;
+    private const float MenuSlideDuration = 0.46f;
+    private const float MenuSlideStagger = 0.055f;
+    private float _menuEntranceTime;
+    private bool _menuEntranceActive;
+    private Vector2 _menuLayoutSize;
+
+    private sealed class MenuSlideEntry
+    {
+        public RectTransform rect;
+        public Vector2 target;
+        public int side;
+        public int row;
+    }
+    private readonly List<MenuSlideEntry> _menuSlides = new List<MenuSlideEntry>(7);
     private TextMeshProUGUI _bestChipDigits;
     private RectTransform _missionsBadge;
     private TextMeshProUGUI _missionsBadgeText;
@@ -521,6 +537,8 @@ public class GameUi : MonoBehaviour, IGameStateController
         if (Input.GetKeyDown(KeyCode.Escape)) HandleEscape();
 
         UpdateModalAnimation(udt);
+        RefreshMenuLayout();
+        UpdateMenuEntrance(udt);
         UpdateHud(udt);
         UpdateVignettes(udt);
         UpdateNitroLines(udt);
@@ -552,7 +570,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         bool inPlay = state == GameState.Play;
         bool inRun = inPlay || state == GameState.WaitLose;
         _hudRoot.gameObject.SetActive(inRun);
-        _menuRoot.gameObject.SetActive(state == GameState.Menu);
+        SetMenuVisible(state == GameState.Menu);
         _pauseButton.gameObject.SetActive(inPlay);
 
         if (state == GameState.Menu)
@@ -640,7 +658,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         if (_activeModal != ModalKind.None) HideModal();
         StopRunIntro();
         _hudRoot.gameObject.SetActive(false);
-        _menuRoot.gameObject.SetActive(true);
+        SetMenuVisible(true);
         _pauseButton.gameObject.SetActive(false);
         RefreshBestChip();
         RefreshMenuBadges();
@@ -654,7 +672,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         {
             ResetHudRunValues();
         }
-        _menuRoot.gameObject.SetActive(false);
+        SetMenuVisible(false);
         _hudRoot.gameObject.SetActive(true);
         _pauseButton.gameObject.SetActive(true);
         StartGoAndHint();
@@ -675,7 +693,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         HideModal();
         StopRunIntro();
         _hudRoot.gameObject.SetActive(false);
-        _menuRoot.gameObject.SetActive(false);
+        SetMenuVisible(false);
         _pauseButton.gameObject.SetActive(false);
     }
 
@@ -691,7 +709,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         if (_activeModal != ModalKind.None) HideModal();
         StopRunIntro();
         _hudRoot.gameObject.SetActive(false);
-        _menuRoot.gameObject.SetActive(false);
+        SetMenuVisible(false);
         _pauseButton.gameObject.SetActive(false);
         if (_resultsSummary != null) PresentResults(true);
     }
@@ -1593,17 +1611,12 @@ public class GameUi : MonoBehaviour, IGameStateController
             _shownPhase = phase;
             if (_phaseLabelText != null)
                 _phaseLabelText.text = "PHASE " + phase.ToString(CultureInfo.InvariantCulture) + "/" + PursuitDirector.MaxPhase.ToString(CultureInfo.InvariantCulture);
+            if (_phaseNameText != null)
+                _phaseNameText.text = PursuitDirector.PhaseName(phase);
         }
         float phaseMeters = scoreForPhase != null ? scoreForPhase.DistanceMeters : 0f;
+        SetBarFill(_phaseBarFill, PursuitDirector.PhaseProgress(phaseMeters));
         bool rush = director != null && director.IsRushActive;
-        SetBarFill(_phaseBarFill, rush ? director.RushRemaining / PursuitDirector.RushDuration : PursuitDirector.PhaseProgress(phaseMeters));
-        if (_phaseNameText != null)
-        {
-            string caption = PursuitDirector.PhaseName(phase);
-            if (rush) caption = director.RushRemaining > 1f ? "AUTO" : "GET READY";
-            else if (car != null && car.PhaseDecayActive) caption = "STEER NOW";
-            _phaseNameText.text = caption;
-        }
         _phaseRushBlend = Mathf.MoveTowards(_phaseRushBlend, rush ? 1f : 0f, udt * 6f);
         _phaseCardPunch *= Mathf.Exp(-PunchDecayRate * udt);
         if (_phaseCardRect != null)
@@ -1687,8 +1700,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         }
 
         _driftCardPunch *= Mathf.Exp(-4.5f * udt);
-        float edgePulse = car != null && car.EdgeDrifting ? 0.025f * (1f + Mathf.Sin(Time.time * 9f)) : 0f;
-        float driftScale = 1f + (JuiceSettings.ReduceMotion ? 0f : 0.05f * _driftCardPunch + edgePulse);
+        float driftScale = 1f + (JuiceSettings.ReduceMotion ? 0f : 0.05f * _driftCardPunch);
         _driftCardRect.localScale = Vector3.one * driftScale;
 
         // --- Fuel bar ------------------------------------------------------
@@ -1716,68 +1728,194 @@ public class GameUi : MonoBehaviour, IGameStateController
     {
         _menuRoot = Ui.Rect("MenuOverlay", _safeArea);
         _menuRoot.Stretch();
+        _menuGroup = _menuRoot.gameObject.AddComponent<CanvasGroup>();
 
-        // Menu animations still drive the dashboard and wallet. Hide only their old button tree.
-        Transform legacy = MenuManager.instance != null ? MenuManager.instance.transform.Find("Buttons") : null;
-        if (legacy != null)
+        Color cornerBg = new Color(0.1f, 0.135f, 0.23f, 0.92f);
+
+        Button help = Ui.Button(_menuRoot, "HelpButton", "?", 76f, 76f, cornerBg, UiPalette.Text, 36f, OpenHowToFromMenu, false, true);
+        PlaceTL((RectTransform)help.transform, 16f, -24f, 76f, 76f);
+        StyleTileButton(help, "tile_blue", "info", iconOnly: true, iconSize: 42f, border: 24f);
+        RegisterMenuSlide(help, -1, 0);
+
+        Button settings = Ui.Button(_menuRoot, "SettingsButton", "SETTINGS", 150f, 76f, cornerBg, UiPalette.Text, 16f, OpenSettingsFromMenu, false, true);
+        PlaceTR((RectTransform)settings.transform, -16f, -24f, 150f, 76f);
+        StyleTileButton(settings, "tile_blue", "cog", fontSize: 14f, iconSize: 28f, iconLeft: 7f, outline: 0.2f);
+        RegisterMenuSlide(settings, 1, 0);
+
+        RectTransform bestChip = Ui.Card(_menuRoot, "BestChip", new Color(0.055f, 0.07f, 0.13f, 0.85f), UiPalette.Border, 2f);
+        // Position below the legacy title, whose bottom is ~27.5% of
+        // the viewport height. Relative anchoring avoids overlapping it on
+        // taller devices while keeping the central Play clear.
+        SetPlace(bestChip, new Vector2(0.5f, 0.71f), new Vector2(0.5f, 1f), 0f, 0f, 250f, 56f);
+        Image bestTrophy = AddArt(bestChip, "trophy", new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(28f, 1f), new Vector2(34f, 34f));
+        TextMeshProUGUI bestLabel = Ui.Text(bestChip, "Label", "BEST", 16f, UiPalette.Gold, TextAlignmentOptions.Left, false, true);
+        PlaceTL(bestLabel.rectTransform, bestTrophy != null ? 50f : 20f, -16f, 70f, 24f);
+        _bestChipDigits = Ui.Text(bestChip, "Digits", "0", 28f, UiPalette.Text, TextAlignmentOptions.Right, true);
+        PlaceTL(_bestChipDigits.rectTransform, 96f, -10f, 136f, 36f);
+        DisableRaycasts(bestChip.gameObject);
+
+        // Recreate the legacy side-entry layout without covering the central
+        // Play action. All newer destinations remain accessible.
+        Button garage = Ui.Button(_menuRoot, "GarageButton", "GARAGE", 204f, 78f, UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 20f, OpenShop, false, true);
+        PlaceBL((RectTransform)garage.transform, 16f, 250f, 204f, 78f);
+        StyleTileButton(garage, "tile_green", "hand", fontSize: 20f, iconSize: 34f, iconLeft: 12f);
+        RegisterMenuSlide(garage, -1, 1);
+        RefreshGarageIcon();
+
+        Button shop = Ui.Button(_menuRoot, "ShopButton", "SHOP", 204f, 78f, UiPalette.Button, UiPalette.Text, 20f, OpenShop, false, true);
+        PlaceBR((RectTransform)shop.transform, -16f, 250f, 204f, 78f);
+        StyleTileButton(shop, "tile_blue", "banknote", fontSize: 20f, iconSize: 36f, iconLeft: 14f);
+        RegisterMenuSlide(shop, 1, 1);
+
+        Button missions = Ui.Button(_menuRoot, "MissionsButton", "MISSIONS", 204f, 78f, UiPalette.Button, UiPalette.Text, 18f, OpenMissionsFromMenu, false, true);
+        PlaceBL((RectTransform)missions.transform, 16f, 156f, 204f, 78f);
+        StyleTileButton(missions, "tile_blue", "star_gold", fontSize: 18f, iconSize: 32f, iconLeft: 9f);
+        RegisterMenuSlide(missions, -1, 2);
+        MakeBadge(missions.transform, out _missionsBadge, out _missionsBadgeText, UiPalette.Red, UiPalette.Text, 22);
+
+        Button daily = Ui.Button(_menuRoot, "DailyButton", "DAILY REWARD", 204f, 78f, UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 17f, OpenDailyFromMenu, false, true);
+        PlaceBR((RectTransform)daily.transform, -16f, 156f, 204f, 78f);
+        StyleTileButton(daily, "tile_gold", "gift", darkText: true, fontSize: 17f, iconSize: 34f, iconLeft: 8f);
+        RegisterMenuSlide(daily, 1, 2);
+        _dailyButton = daily;
+        MakeBadge(daily.transform, out _dailyBadge, out _dailyBadgeText, UiPalette.Red, UiPalette.Text, 26);
+
+        Button board = Ui.Button(_menuRoot, "LeaderboardButton", "RANKING", 204f, 68f, UiPalette.Button, UiPalette.Text, 18f, OpenLeaderboardFromMenu, false, true);
+        PlaceBL((RectTransform)board.transform, 16f, 70f, 204f, 68f);
+        StyleTileButton(board, "tile_blue", "trophy", fontSize: 18f, iconSize: 32f, iconLeft: 12f);
+        RegisterMenuSlide(board, -1, 3);
+
+        BuildCentralPlay();
+        SuppressLegacyMenuControls();
+
+        _menuRoot.gameObject.SetActive(false);
+    }
+
+    private void BuildCentralPlay()
+    {
+        // The original authored play icon still exists at Menu/Buttons/Play
+        // in MainLevel. Use its exact sprite; no generated replacement art.
+        Image original = null;
+        if (MenuManager.instance != null)
         {
-            CanvasGroup group = legacy.GetComponent<CanvasGroup>();
-            if (group == null) group = legacy.gameObject.AddComponent<CanvasGroup>();
+            Transform legacy = MenuManager.instance.transform.Find("Buttons/Play");
+            if (legacy != null) original = legacy.GetComponent<Image>();
+        }
+
+        _menuPlayButton = Ui.Button(_menuRoot, "PlayButton", "PLAY", 240f, 240f,
+            UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 40f, StartFromMenu, false, true);
+        PlaceMC((RectTransform)_menuPlayButton.transform, 0f, 0f, 240f, 240f);
+        if (original != null && original.sprite != null)
+        {
+            Image image = (Image)_menuPlayButton.targetGraphic;
+            image.sprite = original.sprite;
+            image.type = Image.Type.Simple;
+            image.preserveAspect = true;
+            image.color = original.color;
+            Ui.SetButtonLabel(_menuPlayButton, string.Empty);
+        }
+        else
+        {
+            StyleTileButton(_menuPlayButton, "tile_green", "play", fontSize: 34f, iconSize: 76f, iconLeft: 20f);
+        }
+        _menuPlayButton.transform.SetAsLastSibling();
+    }
+
+    private void StartFromMenu()
+    {
+        if (GameManager.gameState != GameState.Menu || _activeModal != ModalKind.None || GameManager.instance == null)
+            return;
+
+        if (_menuGroup != null)
+        {
+            _menuGroup.interactable = false;
+            _menuGroup.blocksRaycasts = false;
+        }
+        // Keep the original MenuHide animation and all StartLevel state hooks.
+        if (MenuManager.instance != null) MenuManager.instance.OnPlayButtonClick();
+        else GameManager.instance.StartLevel();
+    }
+
+    private void SuppressLegacyMenuControls()
+    {
+        if (MenuManager.instance == null) return;
+        Transform root = MenuManager.instance.transform.Find("Buttons");
+        if (root == null) return;
+        // The animator still owns this hierarchy (title, background and
+        // result panels). Only disable the superseded controls/locked tiles.
+        string[] names = { "Play", "Info", "Setting", "CarSelection", "Shop", "LockedLevel", "LockedLevel (1)" };
+        foreach (string name in names)
+        {
+            Transform control = root.Find(name);
+            if (control == null) continue;
+            CanvasGroup group = control.GetComponent<CanvasGroup>();
+            if (group == null) group = control.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
             group.interactable = false;
             group.blocksRaycasts = false;
         }
+    }
 
-        Button help = Ui.Button(_menuRoot, "HelpButton", "?", 84f, 84f, UiPalette.Button, UiPalette.Text, 36f, OpenHowToFromMenu, false, true);
-        PlaceTL((RectTransform)help.transform, 24f, -24f, 84f, 84f);
-        StyleTileButton(help, "tile_blue", "info", iconOnly: true, iconSize: 46f, border: 24f);
+    private void RegisterMenuSlide(Button button, int side, int row)
+    {
+        RectTransform rect = (RectTransform)button.transform;
+        _menuSlides.Add(new MenuSlideEntry { rect = rect, target = rect.anchoredPosition, side = side, row = row });
+    }
 
-        Button settings = Ui.Button(_menuRoot, "SettingsButton", "", 84f, 84f, UiPalette.Button, UiPalette.Text, 18f, OpenSettingsFromMenu, false, true);
-        PlaceTR((RectTransform)settings.transform, -24f, -24f, 84f, 84f);
-        StyleTileButton(settings, "tile_blue", "cog", iconOnly: true, iconSize: 46f, border: 24f);
+    private void SetMenuVisible(bool visible)
+    {
+        if (_menuRoot == null) return;
+        bool wasVisible = _menuRoot.gameObject.activeSelf;
+        _menuRoot.gameObject.SetActive(visible);
+        if (!visible)
+        {
+            _menuEntranceActive = false;
+            _menuGroup.interactable = false;
+            _menuGroup.blocksRaycasts = false;
+            return;
+        }
 
-        TextMeshProUGUI title = Ui.Text(_menuRoot, "Title", "RON'N'RUN", 76f, UiPalette.Gold, TextAlignmentOptions.Center, false, true);
-        PlaceTC(title.rectTransform, 0f, -160f, 660f, 100f);
-        OutlineText(title, 0.22f);
+        _menuGroup.interactable = true;
+        _menuGroup.blocksRaycasts = true;
+        RefreshMenuLayout();
+        if (!wasVisible)
+        {
+            _menuEntranceTime = 0f;
+            _menuEntranceActive = true;
+            UpdateMenuEntrance(0f);
+        }
+    }
 
-        // Best score chip below the persistent Money display.
-        RectTransform bestChip = Ui.Card(_menuRoot, "BestChip", new Color(0.055f, 0.07f, 0.13f, 0.85f), UiPalette.Border, 2f);
-        PlaceTC(bestChip, 0f, -278f, 280f, 56f);
-        Image bestTrophy = AddArt(bestChip, "trophy", new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34f, 1f), new Vector2(34f, 34f));
-        TextMeshProUGUI bestLabel = Ui.Text(bestChip, "Label", "BEST", 16f, UiPalette.Gold, TextAlignmentOptions.Left, false, true);
-        PlaceTL(bestLabel.rectTransform, bestTrophy != null ? 58f : 20f, -16f, 80f, 24f);
-        _bestChipDigits = Ui.Text(bestChip, "Digits", "0", 30f, UiPalette.Text, TextAlignmentOptions.Right, true);
-        PlaceTL(_bestChipDigits.rectTransform, 104f, -10f, 158f, 36f);
-        DisableRaycasts(bestChip.gameObject);
+    private void RefreshMenuLayout()
+    {
+        if (_menuRoot == null || !_menuRoot.gameObject.activeSelf || _safeArea == null) return;
+        Vector2 available = _safeArea.rect.size;
+        if (available.x <= 0f || available.y <= 0f || available == _menuLayoutSize) return;
+        _menuLayoutSize = available;
 
-        // Keep the road and selected vehicle visible between the controls.
-        Button missions = Ui.Button(_menuRoot, "MissionsButton", "MISSIONS", 330f, 72f, new Color(0.17f, 0.23f, 0.4f, 1f), UiPalette.Text, 22f, OpenMissionsFromMenu, false, true);
-        PlaceTL((RectTransform)missions.transform, 24f, -378f, 330f, 72f);
-        StyleTileButton(missions, "tile_blue", "star_gold", fontSize: 22f, iconSize: 38f, iconLeft: 14f);
-        MakeBadge(missions.transform, out _missionsBadge, out _missionsBadgeText, UiPalette.Red, UiPalette.Text, 22);
+        // Preserve the anchored corner layout on short/wide or notched
+        // screens without modifying the gameplay HUD's canvas scaler.
+        float scale = Mathf.Min(1f, Mathf.Min(available.x / CanvasWidth, available.y / 900f));
+        scale = Mathf.Max(0.1f, scale);
+        _menuRoot.localScale = Vector3.one * scale;
+        _menuRoot.sizeDelta = available * (1f / scale - 1f);
+    }
 
-        Button daily = Ui.Button(_menuRoot, "DailyButton", "DAILY REWARD", 330f, 72f, UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 22f, OpenDailyFromMenu, false, true);
-        PlaceTR((RectTransform)daily.transform, -24f, -378f, 330f, 72f);
-        StyleTileButton(daily, "tile_gold", "gift", darkText: true, fontSize: 21f, iconSize: 42f, iconLeft: 12f);
-        _dailyButton = daily;
-        MakeBadge(daily.transform, out _dailyBadge, out _dailyBadgeText, UiPalette.Red, UiPalette.Text, 26);
-
-        Button play = Ui.Button(_menuRoot, "StartRun", "PLAY", 472f, 126f, UiPalette.ButtonGood, UiPalette.Text, 48f,
-            () => MenuManager.instance.OnPlayButtonClick(), false, true);
-        PlaceBC((RectTransform)play.transform, 0f, 300f, 472f, 126f);
-        StyleTileButton(play, "tile_green", "play", fontSize: 48f, iconSize: 62f, iconLeft: 52f);
-
-        Button garage = Ui.Button(_menuRoot, "GarageButton", "GARAGE", 330f, 92f, UiPalette.Button, UiPalette.Text, 26f, OpenShop, false, true);
-        PlaceBL((RectTransform)garage.transform, 24f, 166f, 330f, 92f);
-        StyleTileButton(garage, "tile_blue", null, fontSize: 26f);
-        RefreshGarageIcon();
-
-        Button board = Ui.Button(_menuRoot, "LeaderboardButton", "RANKING", 330f, 92f, UiPalette.Button, UiPalette.Text, 26f, OpenLeaderboardFromMenu, false, true);
-        PlaceBR((RectTransform)board.transform, -24f, 166f, 330f, 92f);
-        StyleTileButton(board, "tile_blue", "trophy", fontSize: 26f, iconSize: 44f, iconLeft: 18f);
-
-        TextMeshProUGUI hint = Ui.Text(_menuRoot, "MenuHint", "Slide alongside a wall for an edge bonus", 21f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
-        PlaceBC(hint.rectTransform, 0f, 70f, 660f, 40f);
+    private void UpdateMenuEntrance(float udt)
+    {
+        if (!_menuEntranceActive) return;
+        _menuEntranceTime += udt;
+        bool complete = true;
+        foreach (MenuSlideEntry entry in _menuSlides)
+        {
+            float t = JuiceSettings.ReduceMotion ? 1f :
+                Mathf.Clamp01((_menuEntranceTime - entry.row * MenuSlideStagger) / MenuSlideDuration);
+            float ease = 1f - Mathf.Pow(1f - t, 3f);
+            float travel = entry.rect.rect.width + Mathf.Abs(entry.target.x) + 60f;
+            entry.rect.anchoredPosition = entry.target + Vector2.right * (entry.side * travel * (1f - ease));
+            if (t < 1f) complete = false;
+        }
+        _menuEntranceActive = !complete;
     }
 
     private void RefreshBestChip()
@@ -1799,7 +1937,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         if (button == null) return;
         CarData data = GameManager.instance != null ? GameManager.instance.GetCarData(GameManager.selectedCarIndex) : null;
         Sprite carSprite = data != null ? data.CarSprite : null;
-        if (carSprite != null) _garageIcon = SetButtonCustomIcon(button, carSprite, 56f, 16f, 0f);
+        if (carSprite != null) _garageIcon = SetButtonCustomIcon(button, carSprite, 58f, 2f, 3f);
     }
 
     private void RefreshMenuBadges()
@@ -3015,16 +3153,16 @@ public class GameUi : MonoBehaviour, IGameStateController
             "BANK & CHAIN",
             "FUEL",
             "HAZARDS",
-            "NITRO"
+            "NEAR MISS"
         };
         string[] descriptions =
         {
             "Hold and drag the steering wheel at the bottom of the screen.",
-            "Slide along a wall to hold an edge drift. Steer away to exit and bank the bonus.",
+            "Flick the wheel at speed and hold the slide to charge drift points.",
             "Straighten out and wait for the gold bar to bank. Chain drifts within 3 seconds to climb to x4.",
-            "Drive through a station on a straight for a full tank and +100 points.",
-            "A blocker breaks your chain. Hit two potholes within 5 seconds and the police catch you.",
-            "Each phase starts with automatic nitro. Watch the countdown and turn when STEER NOW appears."
+            "Grab fuel canisters before the tank empties. Refuels award +100 and protect your chain.",
+            "Hitting an obstacle costs 20% RPM and your pending drift. Wrecking ends the run.",
+            "Squeeze past road blockers at speed for near-miss bonus points."
         };
         Color[] badgeColors =
         {
@@ -3279,7 +3417,7 @@ public class GameUi : MonoBehaviour, IGameStateController
             // "Imge" mirrors the original animated node; "Image" is its rotating child.
             RectTransform iconRoot = Anchor(row, "Imge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(40f, 40f));
             _shopStatIconRoots[i] = iconRoot;
-            RectTransform iconChild = NewMC(iconRoot, "Image", 0f, 0f, 42f, 42f);
+            RectTransform iconChild = NewMC(iconRoot, "Image", 0f, 0f, 30f, 30f);
             _shopStatIconChildren[i] = iconChild;
             Image iconImg = Ui.AddImage(iconChild, null, col, false, Image.Type.Simple);
             iconImg.preserveAspect = true;
@@ -3296,14 +3434,14 @@ public class GameUi : MonoBehaviour, IGameStateController
         _shopAdIcon = StyleTileButton(_shopAdButton, "tile_gold", "ad", darkText: true, iconSize: 40f, iconLeft: 80f, outline: 0.18f);
         _shopAdLabel = _shopAdButton.GetComponentInChildren<TextMeshProUGUI>();
 
-        // --- Car selector cards (two rows of four) -----------------------------
+        // --- Car selector cards (single row of 5) -----------------------------
         int count = Mathf.Max(1, CarCatalog.KnownCount);
         _shopRows = new ShopRow[count];
-        const float cardW = 154f;
-        const float cardGap = 8f;
+        const float cardW = 118f;
+        const float cardGap = 12.5f;
         for (int i = 0; i < count; i++)
         {
-            RectTransform card = NewTL(_shopPanel, "CarCard_" + i, 20f + (i % 4) * (cardW + cardGap), -796f - (i / 4) * 78f, cardW, 72f);
+            RectTransform card = NewTL(_shopPanel, "CarCard_" + i, 20f + i * (cardW + cardGap), -798f, cardW, 132f);
             Image bg = Ui.AddPanel(card, new Color(1f, 1f, 1f, 0.06f), true, false);
 
             Button button = card.gameObject.AddComponent<Button>();
@@ -3316,15 +3454,15 @@ public class GameUi : MonoBehaviour, IGameStateController
             button.onClick.AddListener(() => SelectShopIndex(captured));
             card.gameObject.AddComponent<UiPressFx>();
 
-            RectTransform spriteRt = NewTL(card, "Sprite", 10f, -11f, 34f, 50f);
+            RectTransform spriteRt = NewTC(card, "Sprite", 0f, -13f, 96f, 52f);
             Image sprite = Ui.AddImage(spriteRt, null, Color.white, false, Image.Type.Simple);
             sprite.preserveAspect = true;
 
-            TextMeshProUGUI name = Ui.Text(card, "Name", CarCatalog.ShortName(i), 16f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
-            PlaceTL(name.rectTransform, 44f, -12f, 100f, 22f);
+            TextMeshProUGUI name = Ui.Text(card, "Name", CarCatalog.ShortName(i), 13f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
+            PlaceTC(name.rectTransform, 0f, -66f, 112f, 20f);
 
-            TextMeshProUGUI status = Ui.Text(card, "Status", "", 13f, UiPalette.Muted, TextAlignmentOptions.Center, false, true);
-            PlaceTL(status.rectTransform, 44f, -35f, 100f, 20f);
+            TextMeshProUGUI status = Ui.Text(card, "Status", "", 11f, UiPalette.Muted, TextAlignmentOptions.Center, false, true);
+            PlaceTC(status.rectTransform, 0f, -85f, 112f, 20f);
 
             _shopRows[i] = new ShopRow
             {
@@ -3802,15 +3940,6 @@ public class GameUi : MonoBehaviour, IGameStateController
             }
             RefreshShopDetailTextOnly();
             return;
-        }
-
-        for (int i = 0; i < DetailStatCount; i++)
-        {
-            Sprite icon = GameManager.instance.GarageIcon(i, data);
-            _shopStatIconImages[i].sprite = icon;
-            _shopStatIconImages[i].color = Color.white;
-            _shopStatIconImages[i].enabled = icon != null;
-            _shopStatIconFallbacks[i].enabled = icon == null;
         }
 
         // Same stat set as the original CarSelectionPanel detail sliders:

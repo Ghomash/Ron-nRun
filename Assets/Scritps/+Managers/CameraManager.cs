@@ -35,6 +35,18 @@ public class CameraManager : MonoBehaviour, IGameStateController
     private const float TeleportSnapDistance = 6f;
     private const float CameraZ = -10f;
 
+    // Intro is an additive framing offset, not a displacement of the follow
+    // target. The regular teleport guard therefore cannot cancel it.
+    [SerializeField, Min(0f)] private float pursuitIntroBackOffset = 15f;
+    [SerializeField, Min(0f)] private float pursuitIntroHold = 0.25f;
+    [SerializeField, Min(0.1f)] private float pursuitIntroReturn = 1.35f;
+    [SerializeField, Min(9f)] private float pursuitIntroOrtho = 13f;
+    // Keep the car below the HUD in a portrait view; 15 is the maximum
+    // requested Y offset, not a mandatory shift that would hide the car.
+    private const float IntroMaxBackFraction = 0.52f;
+    private float _introElapsed;
+    private bool _introActive;
+
     private const float MaxShakeOffset = 0.42f;
     private const float MaxShakeRoll = 1.7f;
     private const float TraumaDecayPerSecond = 1.35f;
@@ -117,7 +129,12 @@ public class CameraManager : MonoBehaviour, IGameStateController
         float dt = Mathf.Min(Time.deltaTime, MaxUnscaledStep);
 
         bool inPlay = GameManager.gameState == GameState.Play;
-        if (!inPlay) _nitroTarget = 0f;
+        if (!inPlay)
+        {
+            _nitroTarget = 0f;
+            _introActive = false;
+        }
+        if (JuiceSettings.ReduceMotion) _introActive = false;
         _nitroIntensity = Mathf.MoveTowards(_nitroIntensity, inPlay ? _nitroTarget : 0f, NitroIntensityRate * udt);
 
         Car car = Car.instance;
@@ -147,8 +164,8 @@ public class CameraManager : MonoBehaviour, IGameStateController
             float maxRpm = data != null ? Mathf.Max(0.01f, data.MaxRpm) : 1f;
             float rpm01 = Mathf.Clamp01(car.rpm / maxRpm);
             float targetOrtho = Mathf.Lerp(PlayOrthoRpmLow, PlayOrthoRpmHigh, rpm01);
-            if (car.drifting) targetOrtho += PlayOrthoDriftBonus;
-            if (car.boosting) targetOrtho += PlayOrthoBoostBonus;
+            targetOrtho += PlayOrthoDriftBonus * car.DriftBlend;
+            targetOrtho += PlayOrthoBoostBonus * car.BoostBlend;
             if (_nitroIntensity > 0.001f) targetOrtho += NitroOrthoBonus * _nitroIntensity;
             targetOrtho = Mathf.Clamp(targetOrtho, PlayOrthoMin, PlayOrthoMax);
             _orthoSize = Mathf.Lerp(_orthoSize, targetOrtho, 1f - Mathf.Exp(-OrthoSmoothRate * dt));
@@ -205,8 +222,22 @@ public class CameraManager : MonoBehaviour, IGameStateController
         {
             ortho = Mathf.Clamp(_orthoSize + _kickZoom * impulseScale, ZoomKickMin, ZoomKickMax);
         }
+        // Start farther down the road while keeping the player in view.
+        // Blend to the normal camera in scaled gameplay time (pause/hit-stop
+        // does not consume the reveal). Camera depth remains unchanged.
+        float introWeight = 0f;
+        if (_introActive)
+        {
+            float progress = Mathf.Clamp01((_introElapsed - pursuitIntroHold) / Mathf.Max(0.1f, pursuitIntroReturn));
+            introWeight = 1f - Mathf.SmoothStep(0f, 1f, progress);
+            _introElapsed += dt;
+            if (progress >= 1f) _introActive = false;
+        }
+        Vector2 framedPosition = (Vector2)_basePosition - Vector2.up * (IntroBackOffset * introWeight);
+        float introOrtho = Mathf.Max(ortho, pursuitIntroOrtho);
+        ortho = Mathf.Lerp(ortho, introOrtho, introWeight);
         mainCamera.orthographicSize = ortho;
-        mainCamera.transform.position = new Vector3(_basePosition.x + totalOffset.x, _basePosition.y + totalOffset.y, CameraZ);
+        mainCamera.transform.position = new Vector3(framedPosition.x + totalOffset.x, framedPosition.y + totalOffset.y, CameraZ);
         mainCamera.transform.rotation = _baseRotation * Quaternion.Euler(0f, 0f, totalRoll);
 
         if (PoliceSiren != null)
@@ -230,6 +261,19 @@ public class CameraManager : MonoBehaviour, IGameStateController
         }
         _lookAhead = Vector2.zero;
         _initialized = true;
+    }
+
+    private float IntroBackOffset => Mathf.Min(Mathf.Max(0f, pursuitIntroBackOffset),
+        Mathf.Max(9f, pursuitIntroOrtho) * IntroMaxBackFraction);
+
+    private void BeginPursuitIntro()
+    {
+        _introElapsed = 0f;
+        _introActive = !JuiceSettings.ReduceMotion && pursuitIntroBackOffset > 0f;
+        _orthoSize = PlayOrthoRpmLow;
+        if (mainCamera == null || !_introActive) return;
+        mainCamera.transform.position = _basePosition - Vector3.up * IntroBackOffset;
+        mainCamera.orthographicSize = Mathf.Max(_orthoSize, pursuitIntroOrtho);
     }
 
     private void ClearImpulses()
@@ -275,6 +319,16 @@ public class CameraManager : MonoBehaviour, IGameStateController
         AddTrauma(Mathf.Clamp01(size * 0.9f + time * 1.4f + power * 0.006f));
     }
 
+    private void OnDestroy()
+    {
+        if (instance == this)
+        {
+            instance = null;
+            mainCamera = null;
+        }
+        GameManager.OnDeleteGameStateController(this);
+    }
+
     private void SwitchCamera(int newCamIndex)
     {
         // Single camera rig in this scene; kept so the custom inspector buttons still resolve.
@@ -289,6 +343,7 @@ public class CameraManager : MonoBehaviour, IGameStateController
     public void OnMenuAction(GameState previousState)
     {
         enabled = true;
+        _introActive = false;
         ClearImpulses();
         ResetNitro();
         ResetSmoothing(true);
@@ -300,9 +355,11 @@ public class CameraManager : MonoBehaviour, IGameStateController
         {
             ClearImpulses();
             ResetSmoothing(true);
+            BeginPursuitIntro();
         }
         else
         {
+            _introActive = false;
             ResetSmoothing(false);
         }
         ResetNitro();
@@ -310,6 +367,7 @@ public class CameraManager : MonoBehaviour, IGameStateController
 
     public void OnWaitForLoseAction(GameState previousState)
     {
+        _introActive = false;
         // Keep the crash shake alive through the slow-motion wait panel.
         ResetNitro();
         ResetSmoothing(false);
@@ -317,6 +375,7 @@ public class CameraManager : MonoBehaviour, IGameStateController
 
     public void OnShowAdAction(GameState previousState)
     {
+        _introActive = false;
         ClearImpulses();
         ResetNitro();
         ResetSmoothing(false);
@@ -324,18 +383,21 @@ public class CameraManager : MonoBehaviour, IGameStateController
 
     public void OnContnueAction(GameState previousState)
     {
+        _introActive = false;
         ResetNitro();
         ResetSmoothing(false);
     }
 
     public void OnFinishAction(GameState previousState)
     {
+        _introActive = false;
         ClearImpulses();
         ResetNitro();
     }
 
     public void OnRestartAction(GameState previousState)
     {
+        _introActive = false;
         ClearImpulses();
         ResetNitro();
         ResetSmoothing(true);

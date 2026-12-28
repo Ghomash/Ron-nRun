@@ -12,14 +12,6 @@ public class GameManager : MonoBehaviour
     private static Action<GameState> OnInitialize, OnMenu, OnPlay, OnWaitForLose, OnShowAd, OnContnue, OnFinish, OnRestart;
 
     [SerializeField] private Car[] carsPrefabs;
-    [SerializeField] private Sprite[] garageIcons;
-
-    public Sprite GarageIcon(int row, CarData data)
-    {
-        if (row == 2) return data.SteeringWheelSprite;
-        int index = row > 2 ? row - 1 : row;
-        return garageIcons != null && index < garageIcons.Length ? garageIcons[index] : null;
-    }
 
     private static int _money = 0;
     public static int money
@@ -181,6 +173,7 @@ public class GameManager : MonoBehaviour
     #region Menu
     public void StartLevel()
     {
+        if (gameState != GameState.Menu && gameState != GameState.Initialize) return;
         levelStartTime = Time.time;
 
         SwitchGameState(GameState.Play);
@@ -343,6 +336,10 @@ public class GameManager : MonoBehaviour
             Time.timeScale = 1f;
             AudioListener.pause = false;
             SaveData();
+            // Pause-menu restart used to leave old scene callbacks subscribed.
+            // Notify live listeners and clear them before the new scene Awakes.
+            SwitchGameState(GameState.Restart);
+            OnClearGameStateController();
             SceneManager.LoadScene(0);
         }
     }

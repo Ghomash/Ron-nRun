@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -11,12 +10,9 @@ public class PoliceCenter : MonoBehaviour, IGameStateController
 {
     public static PoliceCenter instance { get; private set; }
 
-    private const float PressureSpeedBonus = 4.2f;
-    private const float PressureAccelFactor = 0.55f;
-    private const float PotholeSnapDistance = 5.5f;
-    private const float PotholeSnapAmount = 3f;
     private const float ChaserTrailStart = 5f;
-    private const float ChaserTrailStep = 2f;
+    private const float ChaserTrailStep = 2.4f;
+    private const int MaxActiveChasers = 3;
 
     [SerializeField] private Police[] policePrefab;
     [SerializeField] private List<Police> polices = new List<Police>();
@@ -55,18 +51,26 @@ public class PoliceCenter : MonoBehaviour, IGameStateController
 
     public void InstenceNewPolice(Vector2 position, int count)
     {
+        Car car = Car.instance;
+        if (car != null)
+        {
+            // The loss sequence extends the existing pursuit instead of
+            // stacking a second group on the same spot.
+            EnsureChasers(car, Mathf.Clamp(count, 0, MaxActiveChasers));
+            return;
+        }
+
         Police prefab = GetPrefab();
         if (prefab == null) return;
-        if (polices == null) polices = new List<Police>();
-
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < Mathf.Min(count, MaxActiveChasers); i++)
         {
-            Police spawned = Instantiate(prefab, position, Quaternion.identity, this.transform);
+            Police spawned = Instantiate(prefab, position - Vector2.up * i * ChaserTrailStep,
+                Quaternion.identity, transform);
             if (spawned != null) polices.Add(spawned);
         }
     }
 
-    /// <summary>Keeps at least the desired number of active chasers on the car's trail.</summary>
+    /// <summary>Keeps the requested number of police on the road behind the car.</summary>
     public void EnsureChasers(Car car, int desired)
     {
         if (car == null || desired <= 0) return;
@@ -75,42 +79,45 @@ public class PoliceCenter : MonoBehaviour, IGameStateController
         if (polices == null) polices = new List<Police>();
 
         for (int i = polices.Count - 1; i >= 0; i--)
-        {
             if (polices[i] == null) polices.RemoveAt(i);
-        }
 
         int active = 0;
         for (int i = 0; i < polices.Count; i++)
-        {
-            Police p = polices[i];
-            if (p != null && p.enabled) active++;
-        }
+            if (polices[i] != null && polices[i].isActiveAndEnabled) active++;
 
-        int missing = desired - active;
-        for (int i = 0; i < missing; i++)
+        desired = Mathf.Clamp(desired, 0, MaxActiveChasers);
+        RoadCreator road = RoadCreator.instance;
+        for (int slot = active; slot < desired; slot++)
         {
-            Vector2 pos = car.GetTrailPointBehindCar(ChaserTrailStart + (active + i) * ChaserTrailStep);
+            float gap = ChaserTrailStart + slot * ChaserTrailStep;
+            Vector2 pos = (Vector2)car.transform.position - (Vector2)car.transform.up * gap;
+            Vector2 tangent = car.transform.up;
+            float initialArc = 0f;
+            bool arcValid = road != null && road.ActiveRoads.Count > 0;
+            if (arcValid)
+            {
+                float carArc = road.TrackArc(car.transform.position, road.CarArc, 12f);
+                // Later reinforcements approach from behind the normal
+                // gameplay camera instead of appearing next to the player.
+                float spawnGap = active > 0 ? Mathf.Max(gap, 14f + (slot - active) * ChaserTrailStep) : gap;
+                initialArc = Mathf.Max(road.ActiveRoads[0].arcStart, carArc - spawnGap);
+                pos = road.EvaluateTrackArc(initialArc, out tangent);
+            }
+
+            float angle = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg - 90f;
             Police spawned = Instantiate(prefab, new Vector3(pos.x, pos.y, 0f),
-                Quaternion.identity, this.transform);
-            if (spawned != null) polices.Add(spawned);
+                Quaternion.Euler(0f, 0f, angle), transform);
+            if (spawned == null) continue;
+            spawned.ConfigurePursuit(gap, initialArc, arcValid);
+            polices.Add(spawned);
         }
     }
 
-    /// <summary>Snaps nearby chasers forward along the trail when a pothole is hit.</summary>
+    /// <summary>Apply pressure continuously through speed and following distance.</summary>
     public void OnPotholePressure(float pressure, Vector2 carPos)
     {
-        _pressure = Mathf.Clamp01(pressure);
-        Car car = Car.instance;
-        if (car == null) return;
-
-        float snap = PotholeSnapAmount * _pressure;
-        for (int i = 0; i < polices.Count; i++)
-        {
-            Police police = polices[i];
-            if (police == null || !police.enabled) continue;
-            if (Vector2.Distance(police.transform.position, carPos) <= PotholeSnapDistance) continue;
-            police.SnapTowards(car.GetTrailPointBehindCar(3f), snap);
-        }
+        // Never teleport a visible police car towards the player's car.
+        SetPursuitPressure(pressure);
     }
 
     public void SetPursuitPressure(float pressure)
@@ -127,6 +134,7 @@ public class PoliceCenter : MonoBehaviour, IGameStateController
             Police police = polices[i];
             if (police == null || !police.enabled) continue;
             police.enabled = false;
+            Destroy(police.gameObject, 2f);
             Rigidbody2D body = police.GetComponent<Rigidbody2D>();
             if (body == null || car == null) continue;
             Vector2 away = ((Vector2)police.transform.position - (Vector2)car.transform.position).normalized;

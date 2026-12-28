@@ -14,7 +14,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
     public const int MaxPhase = 8;
     public const int PotholePhase = 2;
     public const float RushDuration = 3f;
-    public const float RushDecaySeconds = 1.5f;
+    public const float RushDecaySeconds = 0.75f;
     public const float RushSpeedMultiplier = 1.75f;
 
     private const float PotholeWindow = 5f;
@@ -25,7 +25,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
 
     private static readonly float[] PhaseThresholds =
     {
-        0f, 220f, 560f, 1000f, 1550f, 2100f, 2650f, 3200f
+        0f, 360f, 900f, 1600f, 2450f, 3350f, 4250f, 5200f
     };
 
     private static readonly string[] PhaseNames =
@@ -52,7 +52,6 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
 
     public int Phase => _phaseIndex + 1;
     public int PhaseIndex => _phaseIndex;
-    public float RushRemaining => _rushTimer;
     public bool IsRushActive => _rushTimer > 0f;
     public bool IsPhaseAutopilot => _rushTimer > 0f || (Car.instance != null && Car.instance.IsPhaseAutopilot);
     public int PotholeHeatCount => _potholeHits;
@@ -104,8 +103,9 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
 
     public static int DesiredChasers(int phase)
     {
-        if (phase < PotholePhase) return 0;
-        return Mathf.Clamp(1 + (phase - PotholePhase) / 3, 1, MaxChasers);
+        // The chase is part of the opening fantasy, even though potholes
+        // remain locked until phase 2. Add one more police car in later heat.
+        return Mathf.Clamp(phase >= 5 ? 3 : 2, 1, MaxChasers);
     }
 
     // =======================================================================
@@ -124,7 +124,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
 
     private void Start()
     {
-        if (GameManager.gameState == GameState.Play)
+        if (GameManager.gameState == GameState.Play && !_active)
             BeginFreshRun();
     }
 

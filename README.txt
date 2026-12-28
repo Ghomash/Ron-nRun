@@ -1,0 +1,1 @@
+Replace Assets/Scritps/Juice/RacingArt.cs with the supplied file. Keep atlas PNGs under Assets/Resources/UiArt. In Unity, ensure each atlas texture has Read/Write Enabled if Sprite.Create reports readability errors.

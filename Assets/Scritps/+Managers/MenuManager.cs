@@ -34,8 +34,6 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     private void Start()
     {
         UpdateMoneyText();
-        if (streeringWheelImage != null && Car.instance != null)
-            streeringWheelImage.sprite = Car.instance.GetStreeringWheelSprite();
 
         if (carDetails != null && GameManager.instance != null)
         {
@@ -90,7 +88,7 @@ public class MenuManager : MonoBehaviour ,IGameStateController
         Time.timeScale = .5f;
         do
         {
-            Time.timeScale += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 50f;
+            Time.timeScale = Mathf.MoveTowards(Time.timeScale, 1f, Mathf.Min(Time.unscaledDeltaTime, 0.05f) * 0.35f);
             yield return null;
         } while (Time.timeScale < 1 && JuiceRuntime.IsHitStopped == false);
         if (!JuiceRuntime.IsHitStopped) Time.timeScale = 1;
@@ -100,6 +98,7 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     #region Menu
     public void OnPlayButtonClick()
     {
+        if (GameManager.gameState != GameState.Menu || GameManager.instance == null) return;
         if (animator != null) animator.SetTrigger("MenuHide");
 
         if (_slowMotionRoutine != null)
@@ -129,21 +128,21 @@ public class MenuManager : MonoBehaviour ,IGameStateController
     }
     public void SelectCar(int index)
     {
-        CarData data = GameManager.instance.GetCarData(index);
-        if (data == null || !data.IsUnlock) return;
-        int previous = GameManager.selectedCarIndex;
-        if (index != previous)
+        if (carDetails == null || index < 0 || index >= carDetails.Length) return;
+        if (index != GameManager.selectedCarIndex)
         {
-            if (carDetails != null && previous >= 0 && previous < carDetails.Length && carDetails[previous] != null)
-                carDetails[previous].Deselect();
+            if (carDetails[GameManager.selectedCarIndex] != null) carDetails[GameManager.selectedCarIndex].Deselect();
             GameManager.instance.SetSelectCarIndex(index);
+            if (streeringWheelImage != null && carDetails[index] != null && carDetails[index].carData != null)
+            {
+                streeringWheelImage.sprite = carDetails[index].carData.SteeringWheelSprite;
+            }
             if (animator != null) animator.SetTrigger("SelectCar");
         }
-        if (streeringWheelImage != null) streeringWheelImage.sprite = data.SteeringWheelSprite;
-        if (carSelectionPanel == null || !carSelectionPanel.gameObject.activeInHierarchy) return;
+        if (carDetails[index] == null || carDetails[index].carData == null) return;
         if (carSelectionPanelBarsAimation != null) StopCoroutine(carSelectionPanelBarsAimation);
         if (isActiveAndEnabled)
-            carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(data));
+            carSelectionPanelBarsAimation = StartCoroutine(CarSelectionPanelBarsAnimation(carDetails[index].carData));
     }
     public bool BuyCar(int index)
     {
@@ -222,6 +221,12 @@ public class MenuManager : MonoBehaviour ,IGameStateController
         GameManager.instance.RestartGame(false);
     }
     #endregion
+
+    private void OnDestroy()
+    {
+        if (instance == this) instance = null;
+        GameManager.OnDeleteGameStateController(this);
+    }
 
     #region IGameController
     public void OnInitializeAction(GameState previousState)
