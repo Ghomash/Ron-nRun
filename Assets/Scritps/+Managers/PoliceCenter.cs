@@ -82,13 +82,21 @@ public class PoliceCenter : MonoBehaviour, IGameStateController
             if (polices[i] == null) polices.RemoveAt(i);
 
         int active = 0;
+        int occupiedSlots = 0;
         for (int i = 0; i < polices.Count; i++)
-            if (polices[i] != null && polices[i].isActiveAndEnabled) active++;
+        {
+            Police police = polices[i];
+            if (police == null || !police.isActiveAndEnabled) continue;
+            active++;
+            if (police.Slot >= 0) occupiedSlots |= 1 << police.Slot;
+        }
 
         desired = Mathf.Clamp(desired, 0, MaxActiveChasers);
         RoadCreator road = RoadCreator.instance;
-        for (int slot = active; slot < desired; slot++)
+        bool initialPack = active == 0;
+        for (int slot = 0; slot < desired; slot++)
         {
+            if ((occupiedSlots & (1 << slot)) != 0 || active >= desired) continue;
             float gap = ChaserTrailStart + slot * ChaserTrailStep;
             Vector2 pos = (Vector2)car.transform.position - (Vector2)car.transform.up * gap;
             Vector2 tangent = car.transform.up;
@@ -99,7 +107,10 @@ public class PoliceCenter : MonoBehaviour, IGameStateController
                 float carArc = road.TrackArc(car.transform.position, road.CarArc, 12f);
                 // Later reinforcements approach from behind the normal
                 // gameplay camera instead of appearing next to the player.
-                float spawnGap = active > 0 ? Mathf.Max(gap, 14f + (slot - active) * ChaserTrailStep) : gap;
+                float spawnGap = initialPack ? gap : Mathf.Max(gap, 14f + slot * ChaserTrailStep);
+                // The initial pack should be visible behind the player. A
+                // replacement/reinforcement spawns farther back, not inside it.
+                if (carArc - road.ActiveRoads[0].arcStart < gap - 0.2f) continue;
                 initialArc = Mathf.Max(road.ActiveRoads[0].arcStart, carArc - spawnGap);
                 pos = road.EvaluateTrackArc(initialArc, out tangent);
             }
@@ -108,8 +119,11 @@ public class PoliceCenter : MonoBehaviour, IGameStateController
             Police spawned = Instantiate(prefab, new Vector3(pos.x, pos.y, 0f),
                 Quaternion.Euler(0f, 0f, angle), transform);
             if (spawned == null) continue;
-            spawned.ConfigurePursuit(gap, initialArc, arcValid);
+            spawned.ConfigurePursuit(slot, gap, initialArc, arcValid);
+            foreach (Police other in polices) spawned.IgnoreChaser(other);
             polices.Add(spawned);
+            active++;
+            occupiedSlots |= 1 << slot;
         }
     }
 

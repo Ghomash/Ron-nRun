@@ -1,0 +1,8 @@
+Base 799b3309c6b37d4edba308dc9ac5bb167af5a44d
+PASS C# syntax: 48 scripts
+PASS new GUIDs and taxi references
+PASS 78 atlas regions / 7 PNG / 31 popup references
+PASS outer drift rule and simplified pursuit gap/intercept model
+PASS 180 handoff model cases, 0 release failures, 3.10–4.02s
+PASS git diff --check
+Unity Editor compile / Play Mode NOT RUN

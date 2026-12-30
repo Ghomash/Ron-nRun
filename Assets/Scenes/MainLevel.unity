@@ -546,6 +546,9 @@ MonoBehaviour:
   fuleStationPrefab: {fileID: 1789572843525425595, guid: 4ede6f899d4d338458e27e2dd0eeabb4,
     type: 3}
   roadSize: {x: 1, y: 1, z: 1}
+  taxiSprite: {fileID: 21300000, guid: c9777685a98bf5e4d93fdee36c8bd9ce, type: 3}
+  taxiFlashLightSprite: {fileID: -2275589351671936960, guid: d2fd7340d9484254594ab08cf8181464, type: 3}
+  taxiCruiseSpeed: 4.5
 --- !u!4 &111869300
 Transform:
   m_ObjectHideFlags: 0
@@ -6165,8 +6168,9 @@ MonoBehaviour:
   garageIcons:
   - {fileID: 21300000, guid: 2654a0b44e5f1364baeedfa360eef141, type: 3}
   - {fileID: 21300000, guid: 5d556e9a0750dc74b9408f7b9eac9d5e, type: 3}
-  - {fileID: 21300000, guid: 3b25abebf4e91134db0aa7ed6be0e989, type: 3}
+  - {fileID: 21300000, guid: 37b3b3ae990428c4baf33d3875c5c5fc, type: 3}
   - {fileID: 21300000, guid: 576ba17aec3310346900b164f5416770, type: 3}
+  - {fileID: 21300000, guid: 3b25abebf4e91134db0aa7ed6be0e989, type: 3}
 --- !u!4 &995851115
 Transform:
   m_ObjectHideFlags: 0

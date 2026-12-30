@@ -12,6 +12,9 @@ public class GameManager : MonoBehaviour
     private static Action<GameState> OnInitialize, OnMenu, OnPlay, OnWaitForLose, OnShowAd, OnContnue, OnFinish, OnRestart;
 
     [SerializeField] private Car[] carsPrefabs;
+    [SerializeField] private Sprite[] garageIcons;
+    public Sprite GetGarageStatIcon(int index) =>
+        garageIcons != null && index >= 0 && index < garageIcons.Length ? garageIcons[index] : null;
 
     private static int _money = 0;
     public static int money
@@ -28,6 +31,7 @@ public class GameManager : MonoBehaviour
     public static event Action<int> OnMoneyChanged;
     public static GameState gameState { get; private set; } = GameState.Initialize;
     public static int selectedCarIndex { get; private set; } = 0;
+    public int CarCount => carsPrefabs != null ? carsPrefabs.Length : 0;
     public static float levelStartTime { get; private set; } = -1;
 
     private void Awake()

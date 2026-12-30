@@ -1,0 +1,411 @@
+diff --git a/Assets/Scritps/Car/Car.cs b/Assets/Scritps/Car/Car.cs
+index 222d4f0..91ed244 100644
+--- a/Assets/Scritps/Car/Car.cs
++++ b/Assets/Scritps/Car/Car.cs
+@@ -31,7 +31,12 @@ public class Car : MonoBehaviour,IGameStateController
+     protected CapsuleCollider2D collider2D;
+     private Collider2D fallbackCollider;
+ 
+-    private const float  steeringWheelMaxAngle = 150f/*carMovementMaxSpeed = 8, */;
++    private const float SteeringLimit = 150f;
++    private const float SteeringTravelTime = 0.30f;
++    private const float SteeringReturnTime = 0.14f;
++    private const float CountersteerTime = 0.105f;
++    private float _steeringTarget;
++    private float _tireVolume;
+     private readonly Vector3 shadowOffset = new Vector3(0, -.4f);
+ 
+     // --- Drift & feel tuning ---------------------------------------------
+@@ -40,7 +45,10 @@ public class Car : MonoBehaviour,IGameStateController
+     private const float DriftEnterMinSpeed = 1.5f;
+     private const float DriftExitMinSpeed = 1.1f;
+     private const float DriftDrag = 2.2f;
+-    private const float DriftGripRate = 3.2f;
++    private const float DriftGripRate = 2.8f;
++    private const float RecoveryGripRate = 6f;
++    private const float SlipControlStart = 36f;
++    private const float SlipControlEnd = 58f;
+     private const float BoostDriftForceFactor = 0.55f;
+     private const float DriftExitGrace = 0.12f;
+     private const float DriftEnterBlendTime = 0.16f;
+@@ -62,6 +70,14 @@ public class Car : MonoBehaviour,IGameStateController
+     private const float BoostZoomPunch = 0.1f;
+ 
+     // --- Phase rush / pothole / edge-drift tuning -------------------------
++    [SerializeField, Range(0f, 1f)] private float outerDriftAssist = 0.65f;
++    private const float WallReach = 1.85f;
++    private const float WallClearance = 1.18f;
++    private const float WallSlideAngle = 24f;
++    private float _cornerWeight;
++    private float _wallWeight;
++    private Vector2 _outerNormal;
++    private float _wallGap;
+     private const float EdgeProbeLateral = 0.2f;
+     private const float EdgeProbeForward = 0.5f;
+     private const float EdgeProbeNormalLength = 1.55f;
+@@ -100,6 +116,7 @@ public class Car : MonoBehaviour,IGameStateController
+     private float _edgeProximity;
+     private bool _edgeLatched;
+     private float _driftExitTimer;
++    private float _signedSlip;
+     private float _driftBlend;
+     private float _boostBlend;
+     private float _boostFeedbackTimer;
+@@ -129,8 +146,6 @@ public class Car : MonoBehaviour,IGameStateController
+     [HideInInspector] public float rpm = 0;
+     private float rpmPerSecend = .05f;
+ 
+-    private Vector2 steeringWheelPosition; //get from game manager
+-
+     private Vector2[] followPoints = new Vector2[30];
+     private int fIndex = 0;
+     private Vector2Int pointIndexOnRoad = Vector2Int.left;
+@@ -158,6 +173,7 @@ public class Car : MonoBehaviour,IGameStateController
+         }
+ 
+         if (crashAudioSource != null) crashAudioSource.loop = false;
++        if (tireScreechAudioSource != null) _tireVolume = tireScreechAudioSource.volume;
+ 
+         GameManager.OnInitializeGameStateController(this);
+     }
+@@ -181,7 +197,6 @@ public class Car : MonoBehaviour,IGameStateController
+         SpriteRenderer bodyRenderer = GetComponent<SpriteRenderer>();
+         if (bodyRenderer == null) bodyRenderer = carSpriteRenderer;
+         if (bodyRenderer != null) bodyRenderer.sprite = carData.CarSprite;
+-        if (Dashboard.instance != null) steeringWheelPosition = Dashboard.instance.steeringWheelPosition;
+ 
+         rpmPerSecend = carData.MovementMaxSpeed * carData.MovementMaxSpeed / 1000f;
+     }
+@@ -195,9 +210,6 @@ public class Car : MonoBehaviour,IGameStateController
+ 
+         UpdatePhaseTimers(Time.deltaTime);
+ 
+-        if (RoadCreator.instance != null)
+-            RoadCreator.instance.GetNearestPoint(transform.position, ref pointIndexOnRoad);
+-
+         if (GameManager.gameState == GameState.Play)
+         {
+             if (_phaseAutopilot)
+@@ -288,6 +300,10 @@ public class Car : MonoBehaviour,IGameStateController
+             followPoints[fIndex] = transform.position + transform.up;
+         }
+ 
++        if (isEngineOn && !_phaseAutopilot && GameManager.gameState == GameState.Play)
++            UpdateSteering(Time.fixedDeltaTime);
++        SampleCorner();
++
+         // A single, stable wall signal drives physical boost, score and HUD.
+         // Blend the physical response independently of the discrete scoring state.
+         UpdateDriftState(rigidbody.linearVelocity);
+@@ -363,6 +379,7 @@ public class Car : MonoBehaviour,IGameStateController
+         drifting = false;
+         boosting = false;
+         ResetHandlingBlend();
++        _steeringTarget = 0f;
+         steeringWheelAngle = 0f;
+         lastFrameDrifting = false;
+         driftStartTime = -1f;
+@@ -463,6 +480,12 @@ public class Car : MonoBehaviour,IGameStateController
+ 
+     private float ProbeRoadWall(Vector2 origin, Vector2 direction, float length)
+     {
++        if (!_edgeFilterReady)
++        {
++            _edgeFilter = new ContactFilter2D { useTriggers = false, useLayerMask = false, useDepth = false };
++            _edgeFilterReady = true;
++        }
++
+         float best = 0f;
+         int count = Physics2D.Raycast(origin, direction, _edgeFilter, _edgeHits, length);
+         for (int i = 0; i < count; i++)
+@@ -470,12 +493,45 @@ public class Car : MonoBehaviour,IGameStateController
+             RaycastHit2D hit = _edgeHits[i];
+             Collider2D col = hit.collider;
+             if (col == null || col.attachedRigidbody == rigidbody || col.isTrigger) continue;
+-            if (!col.CompareTag("Road")) continue;
++            if (!col.CompareTag("Road") || Physics2D.GetIgnoreLayerCollision(gameObject.layer, col.gameObject.layer)) continue;
+             best = Mathf.Max(best, Mathf.Clamp01(1f - hit.distance / length));
+         }
+         return best;
+     }
+ 
++    private void SampleCorner()
++    {
++        _cornerWeight = 0f;
++        _wallWeight = 0f;
++        RoadCreator road = RoadCreator.instance;
++        if (!isEngineOn || _phaseAutopilot || PotholeSlowed || GameManager.gameState != GameState.Play ||
++            road == null || !road.CarArcValid || rigidbody.linearVelocity.sqrMagnitude < 9f) return;
++
++        float steer = steeringWheelAngle / SteeringLimit;
++        if (Mathf.Abs(steer) < 0.08f || steer * _steeringTarget <= 0f) return;
++
++        // Sample both sides of the current arc so a single polyline joint cannot
++        // change the assist direction. The arc follows the active branch on bridges.
++        float arc = road.TrackArc(rigidbody.position, road.CarArc, 2f);
++        Vector2 center = road.EvaluateTrackArc(arc, out _);
++        Vector2 before = road.EvaluateTrackArc(arc - 1.6f, out _);
++        Vector2 after = road.EvaluateTrackArc(arc + 1.6f, out _);
++        float bend = Vector2.SignedAngle(center - before, after - center);
++        if (bend * steer <= 0f) return;
++
++        Vector2 tangent = (after - before).normalized;
++        if (Vector2.Dot(rigidbody.linearVelocity.normalized, tangent) < 0.65f) return;
++        _cornerWeight = Mathf.InverseLerp(2f, 8f, Mathf.Abs(bend)) *
++                        Mathf.InverseLerp(0.08f, 0.24f, Mathf.Abs(steer));
++        if (_cornerWeight <= 0f || outerDriftAssist <= 0f) return;
++
++        _outerNormal = new Vector2(tangent.y, -tangent.x) * Mathf.Sign(bend);
++        if (Vector2.Dot(rigidbody.position - center, _outerNormal) <= 0f) return;
++        float proximity = ProbeRoadWall(rigidbody.position, _outerNormal, WallReach);
++        _wallGap = (1f - proximity) * WallReach;
++        _wallWeight = outerDriftAssist * _cornerWeight * Mathf.InverseLerp(WallReach, 1.30f, _wallGap);
++    }
++
+     private void UpdateEdgeProximity()
+     {
+         if (!isEngineOn || _phaseAutopilot)
+@@ -485,12 +541,6 @@ public class Car : MonoBehaviour,IGameStateController
+             return;
+         }
+ 
+-        if (!_edgeFilterReady)
+-        {
+-            _edgeFilter = new ContactFilter2D { useTriggers = false, useLayerMask = false, useDepth = false };
+-            _edgeFilterReady = true;
+-        }
+-
+         float best = 0f;
+         if (drifting)
+         {
+@@ -544,9 +594,8 @@ public class Car : MonoBehaviour,IGameStateController
+     private void UpdateDriftState(Vector2 vel)
+     {
+         float speed = vel.magnitude;
+-        float rad = rigidbody.rotation * Mathf.Deg2Rad;
+-        Vector2 heading = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
+-        DriftAngle = speed > 0.05f ? Vector2.Angle(heading, vel) : 0f;
++        _signedSlip = speed > 0.05f ? Vector2.SignedAngle(vel, Heading(rigidbody.rotation)) : 0f;
++        DriftAngle = Mathf.Abs(_signedSlip);
+ 
+         if (_phaseAutopilot || !isEngineOn || speed < DriftExitMinSpeed)
+         {
+@@ -555,11 +604,14 @@ public class Car : MonoBehaviour,IGameStateController
+             return;
+         }
+ 
++        float corner = _signedSlip * steeringWheelAngle > 0f ? _cornerWeight : 0f;
++        float enterAngle = Mathf.Lerp(DriftEnterAngle, 18f, corner);
++        float exitAngle = Mathf.Lerp(DriftExitAngle, 13f, corner);
+         if (drifting)
+         {
+             // Small one-tick changes in angle no longer drop a drift or restart
+             // the boost feedback; a genuine sustained straightening still banks.
+-            if (DriftAngle < DriftExitAngle)
++            if (DriftAngle < exitAngle)
+             {
+                 _driftExitTimer += Time.fixedDeltaTime;
+                 if (_driftExitTimer >= DriftExitGrace)
+@@ -570,7 +622,7 @@ public class Car : MonoBehaviour,IGameStateController
+             }
+             else _driftExitTimer = 0f;
+         }
+-        else if (DriftAngle >= DriftEnterAngle && speed >= DriftEnterMinSpeed)
++        else if (DriftAngle >= enterAngle && speed >= DriftEnterMinSpeed)
+         {
+             drifting = true;
+             _driftExitTimer = 0f;
+@@ -604,26 +656,7 @@ public class Car : MonoBehaviour,IGameStateController
+             }
+         }
+ 
+-        if (drifting && isEngineOn)
+-        {
+-            if (tireScreechAudioSource != null && tireScreechAudioClips != null && tireScreechAudioClips.Length > 0)
+-            {
+-                if (!tireScreechAudioSource.isPlaying)
+-                {
+-                    AudioClip clip = tireScreechAudioClips[Random.Range(0, tireScreechAudioClips.Length)];
+-                    if (clip != null)
+-                    {
+-                        tireScreechAudioSource.clip = clip;
+-                        tireScreechAudioSource.pitch = Random.Range(TireScreechMinPitch, TireScreechMaxPitch);
+-                        tireScreechAudioSource.Play();
+-                    }
+-                }
+-            }
+-        }
+-        else if (tireScreechAudioSource != null && tireScreechAudioSource.isPlaying)
+-        {
+-            tireScreechAudioSource.Stop();
+-        }
++        UpdateTireSound();
+ 
+         if (wheelsTrace != null)
+         {
+@@ -634,36 +667,75 @@ public class Car : MonoBehaviour,IGameStateController
+         }
+     }
+ 
++    private void UpdateTireSound()
++    {
++        AudioSource tires = tireScreechAudioSource;
++        if (tires == null) return;
++        if (!isEngineOn || carData == null || _driftBlend <= 0f || !JuiceSettings.SoundEnabled)
++        {
++            if (tires.isPlaying) tires.Stop();
++            return;
++        }
++
++        float slip = Mathf.InverseLerp(DriftExitAngle, SlipControlEnd, DriftAngle);
++        float speed = Mathf.Clamp01(velocity.magnitude / Mathf.Max(0.01f, carData.MovementMaxSpeed));
++        float load = slip * speed;
++        tires.volume = _tireVolume * _driftBlend * Mathf.Lerp(0.22f, 0.92f, load);
++        tires.pitch = Mathf.Lerp(TireScreechMinPitch, TireScreechMaxPitch, load);
++        if (!drifting || tires.isPlaying || tireScreechAudioClips == null || tireScreechAudioClips.Length == 0) return;
++        tires.clip = tireScreechAudioClips[Random.Range(0, tireScreechAudioClips.Length)];
++        if (tires.clip != null) tires.Play();
++    }
++
+     private void Movement()
+     {
+         if (rigidbody == null || carData == null) return;
+         float dt = Time.fixedDeltaTime;
+         float maxSpeedBase = Mathf.Max(0.01f, carData.MovementMaxSpeed);
+ 
+-        // Use the physics body angle (not the interpolated visual transform)
+-        // so interpolation never feeds back into the steering integration.
+-        rigidbody.MoveRotation(rigidbody.rotation +
+-            steeringWheelAngle / steeringWheelMaxAngle * carData.RotationMaxSpeed *
+-            rigidbody.linearVelocity.magnitude / maxSpeedBase * dt);
++        float steer = steeringWheelAngle / SteeringLimit;
++        float speedRatio = Mathf.Min(rigidbody.linearVelocity.magnitude / maxSpeedBase, 1.1f);
++        float excessSlip = Mathf.InverseLerp(SlipControlStart, SlipControlEnd, DriftAngle);
++        float turnRate = steer * carData.RotationMaxSpeed * speedRatio;
++        if (_wallWeight > 0f)
++        {
++            float angleError = Mathf.Sign(steer) * WallSlideAngle - _signedSlip;
++            turnRate += Mathf.Clamp(angleError * 3f, -32f, 32f) * _wallWeight;
++        }
++        rigidbody.MoveRotation(rigidbody.rotation + turnRate * dt);
+ 
+-        rigidbody.AddRelativeForce(Vector2.up * carData.MovemetAcceleration * dt);
++        // Let momentum carry the rear through a bend. Restore normal grip
++        // progressively for deep slides and immediately on countersteer.
++        float slide = _cornerWeight * (1f - Mathf.InverseLerp(21f, 35f, DriftAngle));
++        if (_signedSlip * steer < 0f) slide = 0f;
++        Vector2 drive = Vector2.Lerp(Heading(rigidbody.rotation), rigidbody.linearVelocity.normalized, 0.76f * slide);
++        float thrust = carData.MovemetAcceleration * (1f + BoostDriftForceFactor * _boostBlend);
++        rigidbody.AddForce(drive * (thrust * dt));
+ 
+-        float gripWeight = _driftBlend * (1f - _boostBlend);
+-        if (gripWeight > 0.001f)
++        if (_driftBlend > 0f)
+         {
+-            Vector2 next = Vector2.MoveTowards(rigidbody.linearVelocity, Vector2.zero, DriftDrag * gripWeight * dt);
+-            float speed = next.magnitude;
+-            if (speed > 0.01f)
+-            {
+-                float rad = rigidbody.rotation * Mathf.Deg2Rad;
+-                Vector2 heading = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
+-                float grip = 1f - Mathf.Exp(-DriftGripRate * gripWeight * dt);
+-                next = Vector2.Lerp(next, heading * speed, grip);
+-            }
+-            rigidbody.linearVelocity = next;
++            // Recover traction on release or countersteer. Even under wall boost,
++            // progressively catch the rear before the car rotates past the slide.
++            float slip = _signedSlip;
++            float heldTurn = Mathf.Clamp01(Mathf.Sign(slip) * steer * 2f);
++            float gripRate = Mathf.Lerp(RecoveryGripRate, DriftGripRate, heldTurn);
++            gripRate = Mathf.Lerp(gripRate, 1.25f, slide);
++            gripRate += 5f * excessSlip;
++            float correction = slip * (1f - Mathf.Exp(-gripRate * _driftBlend * dt));
++            float drag = DriftDrag * _driftBlend * (1f - _boostBlend);
++            float speed = Mathf.Max(0f, rigidbody.linearVelocity.magnitude - drag * dt);
++            rigidbody.linearVelocity = Heading(rigidbody.rotation - slip + correction) * speed;
++        }
++
++        if (_wallWeight > 0f)
++        {
++            // Correct only lateral speed. Allow a gentle approach, but give
++            // more authority to moving away when the rear is close to contact.
++            float lateral = Vector2.Dot(rigidbody.linearVelocity, _outerNormal);
++            float desired = Mathf.Clamp((_wallGap - WallClearance) * 5f, -1.5f, 0.4f);
++            float acceleration = Mathf.Clamp((desired - lateral) * 14f, -24f, 10f);
++            rigidbody.linearVelocity += _outerNormal * (acceleration * _wallWeight * dt);
+         }
+-        if (_boostBlend > 0.001f)
+-            rigidbody.AddRelativeForce(Vector2.up * carData.MovemetAcceleration * BoostDriftForceFactor * _boostBlend * dt);
+ 
+         float maxSpeed = maxSpeedBase * Mathf.Lerp(1f, 1.1f, _boostBlend);
+         if (_phaseDecayTimer > 0f && _phaseDecayDuration > 0f)
+@@ -700,32 +772,38 @@ public class Car : MonoBehaviour,IGameStateController
+         lastFrameDrifting = drifting;
+     }
+ 
+-    protected virtual void SteeringWheelInput()
++    private static Vector2 Heading(float degrees)
+     {
+-#if UNITY_EDITOR
+-        if (Input.GetButton("Horizontal"))
+-        {
+-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, steeringWheelMaxAngle * -Input.GetAxis("Horizontal"), carData.RotationMaxSpeed * Time.deltaTime);
+-        }
+-        else
+-#endif
+-
+-        //Streering wheel rotation;
+-        if (Input.GetMouseButton(0) && Dashboard.instance != null)
+-        {
+-            Vector2 dirc = (Vector2)Input.mousePosition - Dashboard.instance.steeringWheelPosition; ///* fix this;
+-            //Vector2 dirc = (Vector2)Input.mousePosition - steeringWheelPosition;
++        float radians = degrees * Mathf.Deg2Rad;
++        return new Vector2(-Mathf.Sin(radians), Mathf.Cos(radians));
++    }
+ 
+-            // steeringWheelAngle = Mathf.Lerp(steeringWheelAngle, angle, carData.rotationMaxSpeed * Time.deltaTime);
+-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, Mathf.Atan2(-dirc.x, dirc.y) * Mathf.Rad2Deg, carData.RotationMaxSpeed * Time.deltaTime);
+-        }
+-        else
+-        {
+-            // steeringWheelAngle = Mathf.Lerp(steeringWheelAngle, 0, carData.rotationMaxSpeed * 2f * Time.deltaTime);
+-            steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, 0, carData.RotationMaxSpeed * 3f * Time.deltaTime);
++    protected virtual void SteeringWheelInput()
++    {
++        // Sample once per frame. The physics step owns the wheel response.
++        _steeringTarget = -Input.GetAxisRaw("Horizontal") * SteeringLimit;
++        if (_steeringTarget != 0f || !Input.GetMouseButton(0) || Dashboard.instance == null) return;
++
++        Vector2 offset = (Vector2)Input.mousePosition - Dashboard.instance.steeringWheelPosition;
++        float hubRadius = Mathf.Min(Screen.width, Screen.height) * 0.025f;
++        if (offset.sqrMagnitude < hubRadius * hubRadius) return;
++
++        float angle = Mathf.Atan2(-offset.x, offset.y) * Mathf.Rad2Deg;
++        // Crossing the bottom of the wheel wraps atan2 from +180 to -180.
++        if (Mathf.Abs(angle) > SteeringLimit && Mathf.Abs(steeringWheelAngle) > 90f)
++            angle = Mathf.Sign(steeringWheelAngle) * SteeringLimit;
++        _steeringTarget = Mathf.Clamp(angle, -SteeringLimit, SteeringLimit);
++    }
+ 
+-        }
++    private void UpdateSteering(float dt)
++    {
++        float travelTime = SteeringTravelTime;
++        if (steeringWheelAngle * _steeringTarget < 0f)
++            travelTime = CountersteerTime;
++        else if (Mathf.Abs(_steeringTarget) < Mathf.Abs(steeringWheelAngle))
++            travelTime = SteeringReturnTime;
+ 
++        steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, _steeringTarget, SteeringLimit * dt / travelTime);
+     }
+ 
+     private void CheckBoosing()
+@@ -792,6 +870,8 @@ public class Car : MonoBehaviour,IGameStateController
+         CancelPhaseRush();
+         ResetHandlingBlend();
+         isEngineOn = false;
++        _steeringTarget = 0f;
++        steeringWheelAngle = 0f;
+         drifting = false;
+         boosting = false;
+ 

@@ -91,6 +91,7 @@ public static class Sfx
         picked.source.Play();
     }
 
+    public static void PlayCoin(int chain) => PlayRaw("gemSoundFX", .48f, 1f + Mathf.Min(chain, 4) * .08f, false);
     public static void PlayClick() => PlayRaw("click", 0.48f, 1f);
     public static void PlayBack() => PlayRaw("click", 0.4f, 0.78f);
     public static void PlaySelect() => PlayRaw("charSelect", 0.72f, 1f);

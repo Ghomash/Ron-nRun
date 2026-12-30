@@ -14,6 +14,20 @@ public class RoadCreator : MonoBehaviour, IGameStateController
     [SerializeField] private RoadBlocker[] blockerPrefabs;
     [SerializeField] private GameObject fuleStationPrefab;
     [SerializeField] private Vector3 roadSize = Vector3.one;
+    [Header("Moving taxi traffic")]
+    [SerializeField] private Sprite taxiSprite;
+    [SerializeField] private Sprite taxiFlashLightSprite;
+    [SerializeField, Min(0.1f)] private float taxiCruiseSpeed = 4.5f;
+
+    private const int TaxiStartPhase = 3;
+    private const float TaxiLaneOffset = 1.22f;
+    private const float TaxiMinSpawnAhead = 22f;
+    private const float TaxiMaxSpawnAhead = 37f;
+    private const float TaxiSpacing = 13f;
+    private readonly List<TaxiTraffic> _taxis = new List<TaxiTraffic>();
+    private float _taxiSpawnTimer;
+    private int _taxiLaneIndex;
+    private bool _reserveStraight;
 
     // --- Road building ------------------------------------------------------
     private const int MaxActiveRoads = 30;
@@ -133,6 +147,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
     private void OnDestroy()
     {
         if (instance == this) instance = null;
+        ClearTaxiTraffic();
         _infoByRoad.Clear();
         _active.Clear();
         dengerRoad.Clear();
@@ -163,9 +178,9 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         {
             if (startPoint == null) return false;
 
-            // Reserve a full straight piece when a station is due, even on long chains of bends.
+            // Reserve straights for both safe handoff and fuel stations.
             bool stationDue = _nextStationArc >= 0f && _trackArc >= _nextStationArc;
-            int randomRoadType = stationDue && attempt == 0 ? StraightRoad : Random.Range(0, roadMaxType);
+            int randomRoadType = (_reserveStraight && attempt < 8) || (stationDue && attempt == 0) ? StraightRoad : Random.Range(0, roadMaxType);
             Road prefab = roadPrefabs[Mathf.Clamp(randomRoadType, 0, roadPrefabs.Length - 1)];
             if (prefab == null) continue;
 
@@ -236,6 +251,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
             _infoByRoad[road] = info;
             startPoint = road.endPoint;
             createdRoadCount++;
+            if (randomRoadType == 0) _reserveStraight = false;
 
             EvictOldRoads();
 
@@ -342,6 +358,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
                 _nextStationArc = Mathf.Min(_nextStationArc, earliest);
             }
             TryPlaceNextStation();
+            TickTaxiTraffic(car);
         }
     }
 
@@ -393,6 +410,88 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         return PointAtLocalArc(chosen, arc - chosen.arcStart, out tangent);
     }
 
+    /// <summary>A smoothed, directed centre-line frame. Positive turn = left,
+    /// including when road prefabs are mirrored or rotated.</summary>
+    public bool TryGetRoadFrame(float arc, out Vector2 center, out Vector2 tangent, out float signedTurn)
+    {
+        center = EvaluateTrackArc(arc, out tangent);
+        signedTurn = 0f;
+        if (_active.Count == 0) return false;
+        tangent = SmoothTangent(arc);
+        signedTurn = Vector2.SignedAngle(SmoothTangent(arc - 2f), SmoothTangent(arc + 2f));
+        return true;
+    }
+
+    private Vector2 SmoothTangent(float arc)
+    {
+        Vector2 a = EvaluateTrackArc(arc - 0.45f, out _);
+        Vector2 b = EvaluateTrackArc(arc + 0.45f, out Vector2 fallback);
+        Vector2 span = b - a;
+        return span.sqrMagnitude > 0.0001f ? span.normalized : fallback;
+    }
+
+    /// <summary>Release control only at the start of a clear straight
+    /// corridor with enough reaction distance for a human driver.</summary>
+    public bool IsSafeHandoff(float arc)
+    {
+        if (_active.Count == 0 || arc + 5.2f > _active[_active.Count - 1].arcEnd) return false;
+        RoadInfo straight = null;
+        foreach (RoadInfo info in _active)
+            if (arc >= info.arcStart && arc < info.arcEnd) { straight = info; break; }
+        if (straight == null || straight.road == null || straight.road.roadTypeIndex != StraightRoad ||
+            arc - straight.arcStart > 2.2f) return false;
+        Vector2 first = SmoothTangent(arc);
+        for (float d = 0f; d <= 5.2f; d += 0.65f)
+        {
+            if (RoadTypeAtArc(arc + d) == 4 || Vector2.Angle(first, SmoothTangent(arc + d)) > 6f)
+                return false;
+        }
+        foreach (RoadInfo info in _active)
+            foreach (HazardEntry hazard in info.hazards)
+                if (hazard != null && hazard.gameObject != null && hazard.arc >= arc - 0.8f &&
+                    hazard.arc <= arc + 6f) return false;
+        foreach (TaxiTraffic taxi in _taxis)
+            if (taxi != null && taxi.Arc >= arc - 1.6f && taxi.Arc <= arc + 7f) return false;
+        return true;
+    }
+
+    public void ReserveStraightForHandoff(float arc)
+    {
+        // Use natural straights first; if none is available in the next stretch,
+        // bias the road generator toward a new straight piece, avoiding a long
+        // uncontrolled chain of corners.
+        for (float d = 0f; d <= 22f; d += 1f)
+        {
+            if (IsSafeHandoff(arc + d)) { _reserveStraight = false; return; }
+        }
+        _reserveStraight = true;
+    }
+
+    public void CancelStraightReservation() => _reserveStraight = false;
+
+    public int RoadTypeAtArc(float arc)
+    {
+        for (int i = 0; i < _active.Count; i++)
+            if (arc <= _active[i].arcEnd && _active[i].road != null)
+                return _active[i].road.roadTypeIndex;
+        return -1;
+    }
+
+    // Road 4 passes underneath itself on its first vertical leg. The prefab's
+    // floor-change trigger is near local y=9.79 (approximately 9.5 arc units).
+    // Sampling the arc prevents a vehicle on the crossing from selecting the
+    // wrong floor solely because it occupies the same XY position.
+    public bool IsLowerTrackAtArc(float arc)
+    {
+        for (int i = 0; i < _active.Count; i++)
+        {
+            RoadInfo info = _active[i];
+            if (arc > info.arcEnd || info.road == null) continue;
+            return info.road.roadTypeIndex == 4 && arc - info.arcStart < 9.5f;
+        }
+        return false;
+    }
+
     public Vector2 EvaluateRoad(Road road, float localArc, out Vector2 tangent)
     {
         if (road != null && _infoByRoad.TryGetValue(road, out RoadInfo info))
@@ -401,19 +500,24 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         return road != null ? (Vector2)road.transform.position : Vector2.zero;
     }
 
-    private float NearestArcOnInfo(RoadInfo info, Vector2 pos, out float sqrDist, float minArc = float.MinValue, float maxArc = float.MaxValue)
+    private float NearestArcOnInfo(RoadInfo info, Vector2 pos, out float sqrDist, float minArc = float.NegativeInfinity, float maxArc = float.PositiveInfinity)
     {
         float bestDist = float.MaxValue;
         float bestArc = info.arcStart;
         for (int i = 0; i < info.world.Length - 1; i++)
         {
-            // The overpass crosses itself within one prefab. Filter individual segments too.
-            if (info.arcStart + info.cum[i + 1] < minArc || info.arcStart + info.cum[i] > maxArc) continue;
+            float segStart = info.arcStart + info.cum[i];
+            float segEnd = info.arcStart + info.cum[i + 1];
+            if (segEnd < minArc || segStart > maxArc) continue;
             Vector2 a = info.world[i];
             Vector2 b = info.world[i + 1];
             Vector2 ab = b - a;
             float len2 = ab.sqrMagnitude;
             float t = len2 > 0.000001f ? Mathf.Clamp01(Vector2.Dot(pos - a, ab) / len2) : 0f;
+            float length = segEnd - segStart;
+            if (length > 0.0001f)
+                t = Mathf.Clamp(t, Mathf.Clamp01((minArc - segStart) / length),
+                    Mathf.Clamp01((maxArc - segStart) / length));
             Vector2 q = a + ab * t;
             float d = (pos - q).sqrMagnitude;
             if (d < bestDist)
@@ -437,8 +541,9 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         float bestDist = float.MaxValue;
         float bestArc = hintArc;
 
-        // Pass 1: nearby roads around the hint.
-        for (int i = 0; i < _active.Count; i++)
+        // Pass 1: nearby arc segments around the hint. A zero window is
+        // an explicit global lookup (initial placement).
+        for (int i = 0; window > 0f && i < _active.Count; i++)
         {
             RoadInfo info = _active[i];
             if (info.arcEnd < minArc || info.arcStart > maxArc) continue;
@@ -446,7 +551,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
             if (d < bestDist) { bestDist = d; bestArc = arc; found = true; }
         }
 
-        float passOneMaxDist = Mathf.Max(4f, window + 4f);
+        float passOneMaxDist = 4f;
         if (found && bestDist <= passOneMaxDist * passOneMaxDist) return bestArc;
 
         // Pass 2: global fallback (initial placement / teleports).
@@ -472,6 +577,102 @@ public class RoadCreator : MonoBehaviour, IGameStateController
         float targetArc = arc + Mathf.Max(0f, lookAhead);
         target = EvaluateTrackArc(targetArc, out tangent);
         return true;
+    }
+
+    // =======================================================================
+    //  Moving traffic
+    // =======================================================================
+    private void TickTaxiTraffic(Car car)
+    {
+        if (!_carArcValid || _active.Count == 0) return;
+        float dt = Time.fixedDeltaTime;
+        float firstArc = _active[0].arcStart;
+        float lastArc = _active[_active.Count - 1].arcEnd;
+        for (int i = _taxis.Count - 1; i >= 0; i--)
+        {
+            TaxiTraffic taxi = _taxis[i];
+            if (taxi == null || taxi.Arc < firstArc || taxi.Arc > lastArc - 1f ||
+                (taxi.Arc < _carArc - 15f && !IsTrafficVisible(taxi.transform.position)) ||
+                taxi.Arc < _carArc - 45f)
+            {
+                if (taxi != null)
+                {
+                    taxi.gameObject.SetActive(false);
+                    Destroy(taxi.gameObject);
+                }
+                _taxis.RemoveAt(i);
+                continue;
+            }
+            taxi.Tick(dt);
+        }
+
+        int phase = PursuitDirector.instance != null ? PursuitDirector.instance.Phase : 1;
+        if (phase < TaxiStartPhase || taxiSprite == null || car.IsPhaseAutopilot || !car.isEngineOn) return;
+        int desired = phase >= 7 ? 3 : phase >= 5 ? 2 : 1;
+        if (_taxis.Count >= desired) return;
+        _taxiSpawnTimer -= dt;
+        if (_taxiSpawnTimer > 0f) return;
+        _taxiSpawnTimer = 0.7f; // retry later if no fair spawn slot is available
+
+        for (float distance = TaxiMinSpawnAhead; distance <= TaxiMaxSpawnAhead; distance += 2.5f)
+        {
+            float arc = _carArc + distance;
+            if (arc > lastArc - 4f || RoadTypeAtArc(arc) == 4) continue;
+            if (!TryGetRoadFrame(arc, out Vector2 center, out Vector2 tangent, out float turn) ||
+                Mathf.Abs(turn) > 35f) continue;
+            bool spaced = true;
+            foreach (TaxiTraffic taxi in _taxis)
+            {
+                if (taxi != null && Mathf.Abs(taxi.Arc - arc) < TaxiSpacing) { spaced = false; break; }
+            }
+            if (!spaced || !TaxiSpawnClear(arc)) continue;
+            float lane = (_taxiLaneIndex % 2 == 0 ? 1f : -1f) * TaxiLaneOffset;
+            Vector2 spawn = center + new Vector2(tangent.y, -tangent.x) * lane;
+            if (Vector2.Distance(spawn, car.transform.position) < 12f || IsTrafficVisible(spawn)) continue;
+
+            TaxiTraffic spawned = TaxiTraffic.Spawn(this, _runtimeRoot, taxiSprite, taxiFlashLightSprite,
+                arc, lane, taxiCruiseSpeed);
+            if (spawned == null) return;
+            _taxis.Add(spawned);
+            _taxiLaneIndex++;
+            _taxiSpawnTimer = 2.5f;
+            return;
+        }
+    }
+
+    private static bool IsTrafficVisible(Vector2 position)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector3 viewport = cam.WorldToViewportPoint(position);
+        return viewport.z > 0f && viewport.x > -0.15f && viewport.x < 1.15f &&
+            viewport.y > -0.15f && viewport.y < 1.15f;
+    }
+
+    private bool TaxiSpawnClear(float arc)
+    {
+        foreach (RoadInfo info in _active)
+        {
+            if (info.hasStation && arc >= info.stationArc - 4f &&
+                arc <= info.stationArc + StationCoverDepth + 4f) return false;
+            foreach (HazardEntry hazard in info.hazards)
+                if (hazard != null && hazard.gameObject != null && Mathf.Abs(hazard.arc - arc) < 5f) return false;
+        }
+        return true;
+    }
+
+    private void ClearTaxiTraffic()
+    {
+        foreach (TaxiTraffic taxi in _taxis)
+        {
+            if (taxi == null) continue;
+            taxi.gameObject.SetActive(false);
+            Destroy(taxi.gameObject);
+        }
+        _taxis.Clear();
+        _taxiSpawnTimer = 0f;
+        _taxiLaneIndex = 0;
+        _reserveStraight = false;
     }
 
     // =======================================================================
@@ -687,6 +888,7 @@ public class RoadCreator : MonoBehaviour, IGameStateController
     public void OnMenuAction(GameState previousState)
     {
         _lastStationArc = float.NegativeInfinity;
+        ClearTaxiTraffic();
         _nextStationArc = -1f;
         _noHazardUntilArc = 0f;
     }
@@ -713,15 +915,18 @@ public class RoadCreator : MonoBehaviour, IGameStateController
 
     public void OnContnueAction(GameState previousState)
     {
+        ClearTaxiTraffic();
     }
 
     public void OnFinishAction(GameState previousState)
     {
+        ClearTaxiTraffic();
     }
 
     public void OnRestartAction(GameState previousState)
     {
         _lastStationArc = float.NegativeInfinity;
+        ClearTaxiTraffic();
         _nextStationArc = -1f;
         _noHazardUntilArc = 0f;
     }

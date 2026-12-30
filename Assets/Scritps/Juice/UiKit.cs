@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -156,6 +156,7 @@ public static class UiArt
     public static Sprite Get(string name)
     {
         if (string.IsNullOrEmpty(name)) return null;
+        if (name.StartsWith("race_")) return RacingArt.Get(name.Substring(5));
         Sprite sprite;
         if (Cache.TryGetValue(name, out sprite)) return sprite;
         if (Missing.Contains(name)) return null;

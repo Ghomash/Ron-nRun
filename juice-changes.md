@@ -125,3 +125,7 @@ Full removal of the juice layer:
 1. **Scoring pace**: `ScoreManager.BankWindow` (2.35 s, `ScoreManager.cs:33`) and `BaseDriftScorePerSecond` (78, `ScoreManager.cs:37`) — shorter window = more frantic banking; lower rate = calmer numbers.
 2. **Drift feel**: `Car.DriftDrag` (2.2, `Car.cs:42`) and `DriftGripRate` (3.2, `Car.cs:43`) — lower drag/grip = longer, looser slides; raise them for tighter control.
 3. **Camera punch**: `CameraManager.MaxShakeOffset` (0.42, `CameraManager.cs:38`), `TraumaDecayPerSecond` (1.35, `CameraManager.cs:40`) and `Car.ObstacleHitStop` (0.05, `Car.cs:48`) — tune by eye first, then by other players (P-20).
+
+## 2026-12-29 — Road coin pickup
+
+`ArcadeRoad.Collect` awards one coin immediately, then plays a pooled gold impact with eight particles and a 0.26 s hop. The hop uses a 1.15 unit lateral offset, 0.85 unit lift and a 1.45 scale pulse. `Sfx.PlayCoin` uses volume 0.48 and a pitch step of 0.08 for pickups within 0.55 s, capped at four steps. Reduce Motion skips the hop and burst. Sound and Haptics use existing settings. To disable the effect while retaining rewards, hide the sprite on collection and remove the feedback calls after the award. Verified in an isolated Unity Play Mode run. Phone haptics and audio balance remain untested.

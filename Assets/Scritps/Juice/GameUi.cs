@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -99,6 +99,7 @@ public class GameUi : MonoBehaviour, IGameStateController
     private TextMeshProUGUI _driftStatusText;
     private Button _pauseButton;
     private TextMeshProUGUI _goBannerText;
+    private Image _continueWordmark;
     private CanvasGroup _goGroup;
     private Image _goGlow;
     private Image _driftChipImage;
@@ -195,6 +196,9 @@ public class GameUi : MonoBehaviour, IGameStateController
     {
         public RectTransform rt;
         public Image glow;
+        public Image art;
+        public string artKey;
+        public int priority;
         public bool burstGlow;
         public TextMeshProUGUI text;
         public TextMeshProUGUI shadow;
@@ -211,6 +215,8 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     private PopupEntry[] _popups;
     private int _popupCursor;
+    private bool _noticeLowFuel, _wasRush, _wasIntercept;
+    private float _nextNitroNotice;
     private Vector2 _popupTravel;
 
     // --- UI confetti -------------------------------------------------------
@@ -237,7 +243,8 @@ public class GameUi : MonoBehaviour, IGameStateController
     // --- Unlock banner -----------------------------------------------------
     private RectTransform _unlockBannerRoot;
     private CanvasGroup _unlockBannerGroup;
-    private TextMeshProUGUI _unlockBannerName;
+    private TextMeshProUGUI _unlockBannerName, _unlockBannerTitle;
+    private Image _unlockBannerArt;
     private float _bannerTime = -1f;
 
     // --- Phase banner -------------------------------------------------------
@@ -324,6 +331,12 @@ public class GameUi : MonoBehaviour, IGameStateController
     private CanvasGroup _shopGroup;
     private TextMeshProUGUI _shopMoneyDigits;
     private ShopRow[] _shopRows;
+    private ScrollRect _shopCarousel;
+    private RectTransform _shopCarouselContent;
+    private RectTransform _shopCarouselViewport;
+    private Button _shopPrev, _shopNext;
+    private TextMeshProUGUI _shopTitle;
+    private Image _phaseStatusIcon;
     private RectTransform _shopPreviewRoot;
     private Image _shopPreviewImage;
     private Image _shopPreviewShadow;
@@ -588,6 +601,8 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     private void ResetHudRunValues()
     {
+        _noticeLowFuel = _wasRush = _wasIntercept = false;
+        _nextNitroNotice = 0f;
         _shownScore = 0f;
         _lastScoreInt = -1;
         _lastPendingInt = -1;
@@ -654,6 +669,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     public void OnMenuAction(GameState previousState)
     {
+        ClearPopups();
+        _wasRush = _wasIntercept = false;
+        if (_unlockBannerRoot != null) _unlockBannerRoot.gameObject.SetActive(false);
+        _bannerTime = -1f;
         ForceUnpause();
         if (_activeModal != ModalKind.None) HideModal();
         StopRunIntro();
@@ -666,6 +685,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     public void OnPlayAction(GameState previousState)
     {
+        ClearPopups();
+        _wasRush = _wasIntercept = false;
+        if (_unlockBannerRoot != null) _unlockBannerRoot.gameObject.SetActive(false);
+        _bannerTime = -1f;
         ForceUnpause();
         if (_activeModal != ModalKind.None) HideModal();
         if (previousState == GameState.Menu || previousState == GameState.Initialize)
@@ -681,6 +704,8 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     public void OnWaitForLoseAction(GameState previousState)
     {
+        ClearPopups(true);
+        _wasRush = _wasIntercept = false;
         ForceUnpause();
         if (_activeModal != ModalKind.None) HideModal();
         StopRunIntro();
@@ -689,6 +714,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     public void OnShowAdAction(GameState previousState)
     {
+        ClearPopups();
+        _wasRush = _wasIntercept = false;
+        if (_unlockBannerRoot != null) _unlockBannerRoot.gameObject.SetActive(false);
+        _bannerTime = -1f;
         ForceUnpause();
         HideModal();
         StopRunIntro();
@@ -699,12 +728,20 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     public void OnContnueAction(GameState previousState)
     {
+        ClearPopups();
+        _wasRush = _wasIntercept = false;
+        if (_unlockBannerRoot != null) _unlockBannerRoot.gameObject.SetActive(false);
+        _bannerTime = -1f;
         StopRunIntro();
         StopPhaseBanner();
     }
 
     public void OnFinishAction(GameState previousState)
     {
+        ClearPopups();
+        _wasRush = _wasIntercept = false;
+        if (_unlockBannerRoot != null) _unlockBannerRoot.gameObject.SetActive(false);
+        _bannerTime = -1f;
         ForceUnpause();
         if (_activeModal != ModalKind.None) HideModal();
         StopRunIntro();
@@ -716,6 +753,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     public void OnRestartAction(GameState previousState)
     {
+        ClearPopups();
+        _wasRush = _wasIntercept = false;
+        if (_unlockBannerRoot != null) _unlockBannerRoot.gameObject.SetActive(false);
+        _bannerTime = -1f;
         ForceUnpause();
         HideModal();
         StopRunIntro();
@@ -735,6 +776,7 @@ public class GameUi : MonoBehaviour, IGameStateController
     {
         if (IsPaused || GameManager.gameState != GameState.Play) return;
         IsPaused = true;
+        ClearPopups();
         JuiceRuntime.CancelHitStop(false);
         Time.timeScale = 0f;
         AudioListener.pause = true;
@@ -925,7 +967,10 @@ public class GameUi : MonoBehaviour, IGameStateController
     private void HandlePotholeHit(Vector2 hitPoint)
     {
         Vector3 world = new Vector3(hitPoint.x, hitPoint.y, 0f) + Vector3.up * 0.95f;
-        ShowPopup("POLICE CLOSING IN!", UiPalette.Red, world, 24f, 1.2f, true);
+        PursuitDirector director = PursuitDirector.instance;
+        bool escalated = director != null && director.PotholeHeatCount == 0;
+        ShowPopup(escalated ? "POLICE CLOSING IN!" : "POTHOLE", escalated ? UiPalette.Red : UiPalette.Amber,
+            world, 24f, 1.2f, true);
         PulseDamage();
     }
 
@@ -947,6 +992,58 @@ public class GameUi : MonoBehaviour, IGameStateController
     public void PulseBoost()
     {
         _boostAlpha = Mathf.Max(_boostAlpha, 0.8f);
+        if (Car.instance != null && !Car.instance.IsPhaseAutopilot &&
+            GameManager.gameState == GameState.Play && !IsPaused && Time.unscaledTime >= _nextNitroNotice)
+        {
+            _nextNitroNotice = Time.unscaledTime + 2.5f;
+            ShowPopup("NITRO", UiPalette.Cyan, CarWorldPosition() + Vector3.up, 24f, 1.0f);
+        }
+    }
+
+    // Fixed wordmarks are separated from live score / penalty numbers.
+    private static string PopupArtFor(string message, out string detail, out int priority)
+    {
+        detail = "";
+        priority = 1;
+        if (message.StartsWith("+", StringComparison.Ordinal)) { detail = message; return "popup_drift"; }
+        if (message.StartsWith("CHAIN x", StringComparison.Ordinal)) { detail = message.Substring(6); return "popup_chain"; }
+        if (message.StartsWith("DRIFT LOST", StringComparison.Ordinal)) { detail = message.Substring(10).Trim(); priority = 2; return "popup_drift_lost"; }
+        if (message.StartsWith("NEAR MISS", StringComparison.Ordinal)) { detail = message.Substring(9).Trim(); return "popup_near_miss"; }
+        if (message.StartsWith("EDGE DRIFT", StringComparison.Ordinal)) { detail = message.Substring(10).Trim(); return "popup_edge_drift"; }
+        if (message.StartsWith("REFUEL", StringComparison.Ordinal)) { detail = message.Substring(6).Trim(); return "popup_refuel"; }
+        if (message.StartsWith("TAXI!", StringComparison.Ordinal)) { detail = message.Substring(5).Trim(); priority = 2; return "popup_taxi_hit"; }
+        if (message.StartsWith("RPM -", StringComparison.Ordinal)) { detail = message; priority = 2; return "popup_rpm_loss"; }
+        switch (message)
+        {
+            case "CHAIN BROKEN": priority = 2; return "popup_chain_broken";
+            case "MISSION READY!": return "popup_mission_ready";
+            case "NITRO": return "popup_nitro";
+            case "SAFE EXIT": return "popup_safe_exit";
+            case "POTHOLE": priority = 2; return "popup_pothole";
+            case "POLICE CLOSING IN!": detail = "POTHOLE"; priority = 2; return "popup_police_alert";
+            case "INTERCEPT": priority = 2; return "popup_intercept";
+            case "LOW FUEL": priority = 2; return "popup_low_fuel";
+            case "CRASH!": priority = 3; return "popup_crash";
+            case "WRECKED!": priority = 3; return "popup_wrecked";
+            case "CAUGHT BY POLICE!": priority = 3; return "popup_caught";
+            case "OUT OF FUEL!": priority = 3; return "popup_out_of_fuel";
+            default: return null;
+        }
+    }
+
+    private void ClearPopups(bool keepTerminal = false)
+    {
+        if (_popups == null) return;
+        foreach (PopupEntry p in _popups)
+        {
+            if (keepTerminal && p.active && p.priority == 3)
+            {
+                p.start = new Vector2(0f, _popupTravel.y * 0.65f);
+                continue;
+            }
+            p.active = false;
+            p.rt.gameObject.SetActive(false);
+        }
     }
 
     public void ShowPopup(string text, Color color, Vector3 worldPos, float fontSize = 24f, float life = PopupLife, bool displayFont = true)
@@ -954,7 +1051,11 @@ public class GameUi : MonoBehaviour, IGameStateController
         if (_popups == null) return;
         // Floating gameplay text only belongs to the driving state - never over the
         // revive prompt, pause modal or results screen.
-        if (GameManager.gameState != GameState.Play) return;
+        if (GameManager.gameState != GameState.Play || IsPaused || string.IsNullOrEmpty(text)) return;
+        string artKey = PopupArtFor(text, out string detail, out int priority);
+        Sprite wordmark = artKey != null ? RacingArt.Get(artKey) : null;
+        if (priority == 3) ClearPopups();
+        if (wordmark == null) detail = text;
         Camera cam = CameraManager.mainCamera;
         if (cam == null || _popupLayer == null) return;
         Vector3 screen = cam.WorldToScreenPoint(worldPos);
@@ -972,8 +1073,22 @@ public class GameUi : MonoBehaviour, IGameStateController
         local.x = Mathf.Clamp(local.x, -_popupTravel.x, _popupTravel.x);
         local.y = Mathf.Clamp(local.y, -_popupTravel.y, _popupTravel.y);
 
-        PopupEntry entry = null;
-        for (int i = 0; i < _popups.Length; i++)
+        PopupEntry oldest = null;
+        int activeCount = 0;
+        foreach (PopupEntry other in _popups)
+        {
+            if (!other.active) continue;
+            activeCount++;
+            if (artKey != null && other.artKey == artKey && other.age < 0.4f && string.IsNullOrEmpty(detail)) return;
+            if (other.priority <= priority && (oldest == null || other.priority < oldest.priority ||
+                (other.priority == oldest.priority && other.age > oldest.age))) oldest = other;
+            if (Mathf.Abs(local.x - other.rt.anchoredPosition.x) < 280f &&
+                Mathf.Abs(local.y - other.rt.anchoredPosition.y) < 110f)
+                local.y = Mathf.Clamp(other.rt.anchoredPosition.y - 115f, -_popupTravel.y, _popupTravel.y);
+        }
+        if (activeCount >= 3 && oldest == null) return;
+        PopupEntry entry = activeCount >= 3 ? oldest : null;
+        for (int i = 0; entry == null && i < _popups.Length; i++)
         {
             int idx = (_popupCursor + i) % _popups.Length;
             if (!_popups[idx].active) { entry = _popups[idx]; _popupCursor = (idx + 1) % _popups.Length; break; }
@@ -986,6 +1101,20 @@ public class GameUi : MonoBehaviour, IGameStateController
 
         float boostedSize = Mathf.Clamp(fontSize * 1.5f, 34f, 72f);
         entry.active = true;
+        entry.artKey = artKey;
+        entry.priority = priority;
+        entry.art.sprite = wordmark;
+        entry.art.enabled = wordmark != null;
+        entry.art.color = Color.white;
+        bool hasDetail = !string.IsNullOrEmpty(detail);
+        entry.art.rectTransform.anchoredPosition = new Vector2(0f, hasDetail ? 19f : 0f);
+        entry.art.rectTransform.sizeDelta = new Vector2(330f, hasDetail ? 74f : 104f);
+        entry.text.enabled = entry.shadow.enabled = hasDetail;
+        float detailY = wordmark != null ? -36f : 0f;
+        entry.text.rectTransform.anchoredPosition = new Vector2(0f, detailY);
+        entry.shadow.rectTransform.anchoredPosition = new Vector2(0f, detailY - 5f);
+        entry.text.rectTransform.sizeDelta = entry.shadow.rectTransform.sizeDelta = new Vector2(440f, wordmark != null ? 44f : 110f);
+        if (wordmark != null) boostedSize = Mathf.Clamp(boostedSize, 28f, 42f);
         entry.age = 0f;
         entry.life = Mathf.Max(PopupMinLife, life);
         entry.start = local;
@@ -998,14 +1127,14 @@ public class GameUi : MonoBehaviour, IGameStateController
         entry.text.fontSize = boostedSize;
         entry.text.characterSpacing = 4f;
         entry.text.color = color;
-        entry.text.text = text;
+        entry.text.text = detail;
 
         entry.shadow.font = entry.text.font;
         entry.shadow.fontStyle = entry.text.fontStyle;
         entry.shadow.fontSize = boostedSize;
         entry.shadow.characterSpacing = 4f;
         entry.shadow.color = new Color(0f, 0f, 0f, 0.6f);
-        entry.shadow.text = text;
+        entry.shadow.text = detail;
 
         entry.glow.color = new Color(color.r, color.g, color.b, entry.burstGlow ? 0.3f : 0.4f);
         entry.glow.rectTransform.localScale = Vector3.one;
@@ -1022,6 +1151,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         entry.rt.localScale = Vector3.one * (JuiceSettings.ReduceMotion ? 1f : 0.4f);
         entry.rt.localRotation = Quaternion.identity;
         entry.rt.gameObject.SetActive(true);
+        entry.rt.SetAsLastSibling();
     }
 
     /// <summary>Rolling 1-second window: at most three full-screen flash pulses.</summary>
@@ -1042,8 +1172,18 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     public void ShowUnlockBanner(string carName)
     {
+        ShowRewardBanner("popup_car_unlocked", "NEW CAR UNLOCKED", carName);
+    }
+
+    private void ShowRewardBanner(string key, string fallback, string detail)
+    {
         if (_unlockBannerRoot == null) return;
-        _unlockBannerName.text = carName;
+        Sprite sprite = RacingArt.Get(key);
+        _unlockBannerArt.sprite = sprite;
+        _unlockBannerArt.enabled = sprite != null;
+        _unlockBannerTitle.enabled = sprite == null;
+        _unlockBannerTitle.text = fallback;
+        _unlockBannerName.text = detail;
         _unlockBannerRoot.gameObject.SetActive(true);
         _unlockBannerRoot.SetAsLastSibling();
         _bannerTime = 0f;
@@ -1063,6 +1203,17 @@ public class GameUi : MonoBehaviour, IGameStateController
         rt.anchoredPosition = pos;
         rt.sizeDelta = size;
         return rt;
+    }
+
+    private static void AddWordmark(TextMeshProUGUI label, string key)
+    {
+        Sprite sprite = RacingArt.Get(key);
+        if (sprite == null) return;
+        RectTransform rt = Ui.Rect("Wordmark", label.transform);
+        rt.Stretch();
+        Image image = Ui.AddImage(rt, sprite, Color.white, false, Image.Type.Simple);
+        image.preserveAspect = true;
+        label.enabled = false;
     }
 
     private static RectTransform NewTL(Transform p, string n, float x, float y, float w, float h) =>
@@ -1200,8 +1351,10 @@ public class GameUi : MonoBehaviour, IGameStateController
             }
             else
             {
-                // Keep the label centered on the whole tile; icons sit near the left edge.
-                label.rectTransform.offsetMin = new Vector2(8f, 2f + lift);
+                // Keep the text out of the icon's reserved area, including
+                // narrow mobile buttons and long localized labels.
+                float textInset = iconArt != null ? Mathf.Max(8f, iconLeft + iconSize + 4f) : 8f;
+                label.rectTransform.offsetMin = new Vector2(textInset, 2f + lift);
                 label.rectTransform.offsetMax = new Vector2(-8f, -2f + lift);
             }
         }
@@ -1215,6 +1368,23 @@ public class GameUi : MonoBehaviour, IGameStateController
         Image icon = Ui.AddImage(iconRt, iconSprite, Color.white, false, Image.Type.Simple);
         icon.preserveAspect = true;
         return icon;
+    }
+
+    private static bool ApplyRacingFace(Button button, string face, bool darkText = false)
+    {
+        Image image = button != null ? button.targetGraphic as Image : null;
+        Sprite sprite = RacingArt.Get(face);
+        if (image == null || sprite == null) return false;
+        image.sprite = sprite;
+        image.type = Image.Type.Simple;
+        image.color = Color.white;
+        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label != null)
+        {
+            label.color = darkText ? new Color(0.08f, 0.1f, 0.12f, 1f) : Color.white;
+            if (!darkText) OutlineText(label, 0.2f);
+        }
+        return true;
     }
 
     /// <summary>Attaches an arbitrary sprite (e.g. a car) as a tile button icon, replacing the generated one.</summary>
@@ -1246,6 +1416,12 @@ public class GameUi : MonoBehaviour, IGameStateController
         icon.preserveAspect = true;
         icon.color = Color.white;
         icon.raycastTarget = false;
+        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label != null && label.gameObject.activeSelf)
+        {
+            Vector2 min = label.rectTransform.offsetMin;
+            label.rectTransform.offsetMin = new Vector2(Mathf.Max(8f, left + size + 4f), min.y);
+        }
         return icon;
     }
 
@@ -1306,6 +1482,14 @@ public class GameUi : MonoBehaviour, IGameStateController
     private static bool ApplyPanelArt(Image img)
     {
         if (img == null) return false;
+        Sprite racing = RacingArt.GetPanel("menu_glass_panel");
+        if (racing != null)
+        {
+            img.sprite = racing;
+            img.type = Image.Type.Sliced;
+            img.color = new Color(0.84f, 0.88f, 0.98f, 1f);
+            return true;
+        }
         Sprite art = UiArt.GetSliced("panel", 56f, 56f);
         if (art == null) return false;
         img.sprite = art;
@@ -1350,6 +1534,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         _modalLayer.Stretch();
         _popupLayer = Ui.Rect("PopupLayer", _canvasRect);
         _popupLayer.Stretch();
+        _popupLayer.gameObject.AddComponent<SafeAreaFitter>();
         _fxLayer = Ui.Rect("FxLayer", _canvasRect);
         _fxLayer.Stretch();
     }
@@ -1445,6 +1630,15 @@ public class GameUi : MonoBehaviour, IGameStateController
     {
         _hudRoot = Ui.Rect("Hud", _safeArea);
         _hudRoot.Stretch();
+        Sprite continueSprite = RacingArt.Get("popup_continue");
+        if (continueSprite != null)
+        {
+            RectTransform prompt = Anchor(_hudRoot, "ContinueWordmark", new Vector2(0.5f, 0.65f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 92f));
+            _continueWordmark = Ui.AddImage(prompt, continueSprite, Color.white, false, Image.Type.Simple);
+            _continueWordmark.preserveAspect = true;
+            _continueWordmark.gameObject.SetActive(false);
+        }
 
         // --- Score card (top center, between the original gauges) -----------
         _scoreCardRect = Ui.Card(_hudRoot, "ScoreCard", new Color(0.055f, 0.07f, 0.13f, 0.86f), UiPalette.Border, 2f);
@@ -1465,11 +1659,16 @@ public class GameUi : MonoBehaviour, IGameStateController
         Ui.AddPanel(phaseTrack, new Color(1f, 1f, 1f, 0.1f), false, true);
         _phaseBarFill = SetupBarFill(phaseTrack, "Fill", UiPalette.Cyan);
         _phaseBarImage = _phaseBarFill.GetComponent<Image>();
+        RectTransform statusIconRect = Anchor(_phaseCardRect, "PursuitStatus",
+            new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(5f, 0f), new Vector2(47f, 47f));
+        _phaseStatusIcon = Ui.AddImage(statusIconRect, RacingArt.Get("hud_police"), Color.white, false, Image.Type.Simple);
+        _phaseStatusIcon.preserveAspect = true;
+        _phaseStatusIcon.gameObject.SetActive(false);
 
         // --- Drift card (left column below the speed gauge) ------------------
         _driftCardRect = Ui.Card(_hudRoot, "DriftCard", new Color(0.055f, 0.07f, 0.13f, 0.86f), UiPalette.Border, 2f);
         PlaceTL(_driftCardRect, 16f, -280f, 320f, 144f);
-        Image driftStar = AddArt(_driftCardRect, "star_gold", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -8f), new Vector2(26f, 26f));
+        Image driftStar = AddArt(_driftCardRect, "race_icons_drift", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -8f), new Vector2(26f, 26f));
         TextMeshProUGUI driftLabel = Ui.Text(_driftCardRect, "Label", "DRIFT", 16f, UiPalette.Muted, TextAlignmentOptions.Left, false, true);
         PlaceTL(driftLabel.rectTransform, driftStar != null ? 46f : 18f, -11f, 120f, 22f);
 
@@ -1500,7 +1699,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         _fuelBarFill = SetupBarFill(fuelTrack, "Fill", UiPalette.Cyan);
         _fuelBarFillImage = _fuelBarFill.GetComponent<Image>();
         SetBarFill(_fuelBarFill, 1f);
-        AddArt(fuelCard, "gauge_fuel", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-10f, -4f), new Vector2(44f, 44f));
+        AddArt(fuelCard, "race_icons_fuel", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-10f, -4f), new Vector2(44f, 44f));
 
         // --- GO banner & control hint ---------------------------------------
         RectTransform goGlowRt = NewMC(_hudRoot, "GoGlow", 0f, 40f, 360f, 360f);
@@ -1508,6 +1707,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         if (_goGlow.sprite == null) goGlowRt.gameObject.SetActive(false);
         _goBannerText = Ui.Text(_hudRoot, "GoBanner", "GO!", 150f, UiPalette.Gold, TextAlignmentOptions.Center, false, true);
         PlaceMC(_goBannerText.rectTransform, 0f, 40f, 640f, 200f);
+        AddWordmark(_goBannerText, "popup_go");
         _goGroup = _goBannerText.gameObject.AddComponent<CanvasGroup>();
         _goGroup.alpha = 0f;
 
@@ -1524,16 +1724,20 @@ public class GameUi : MonoBehaviour, IGameStateController
         _pauseButton = Ui.Button(_scoreCardRect, "PauseButton", "", 66f, 66f, new Color(0.1f, 0.135f, 0.23f, 0.95f), UiPalette.Text, 16f, PauseGame, false, true);
         PlaceTL((RectTransform)_pauseButton.transform, 10f, -15f, 66f, 66f);
         StyleTileButton(_pauseButton, "tile_blue", null, border: 22f);
-        RectTransform bar1 = NewMC(_pauseButton.transform, "Bar1", -8f, 2f, 8f, 26f);
-        Ui.AddImage(bar1, UiSprites.RoundedSmall, UiPalette.Text, false, Image.Type.Sliced);
-        RectTransform bar2 = NewMC(_pauseButton.transform, "Bar2", 8f, 2f, 8f, 26f);
-        Ui.AddImage(bar2, UiSprites.RoundedSmall, UiPalette.Text, false, Image.Type.Sliced);
+        if (!ApplyRacingFace(_pauseButton, "menu_pause"))
+        {
+            RectTransform bar1 = NewMC(_pauseButton.transform, "Bar1", -8f, 2f, 8f, 26f);
+            Ui.AddImage(bar1, UiSprites.RoundedSmall, UiPalette.Text, false, Image.Type.Sliced);
+            RectTransform bar2 = NewMC(_pauseButton.transform, "Bar2", 8f, 2f, 8f, 26f);
+            Ui.AddImage(bar2, UiSprites.RoundedSmall, UiPalette.Text, false, Image.Type.Sliced);
+        }
         _pauseButton.gameObject.SetActive(false);
     }
 
     private void UpdateHud(float udt)
     {
         if (_hudRoot == null) return;
+        if (_continueWordmark != null) _continueWordmark.gameObject.SetActive(GameManager.gameState == GameState.WaitLose);
 
         // GO banner and control hint wait briefly so the original menu title can clear.
         if (_goDelay > 0f) _goDelay = Mathf.Max(0f, _goDelay - udt);
@@ -1627,7 +1831,24 @@ public class GameUi : MonoBehaviour, IGameStateController
             float phaseScale = 1f + (JuiceSettings.ReduceMotion ? 0f : 0.055f * _phaseCardPunch + 0.035f * _phaseRushBlend * phasePulse);
             _phaseCardRect.localScale = Vector3.one * phaseScale;
         }
-        Color phaseAccent = rush ? UiPalette.Gold : UiPalette.Cyan;
+        bool intercept = director != null && director.InterceptActive;
+        if (GameManager.gameState == GameState.Play && !IsPaused && car != null && car.isEngineOn)
+        {
+            if (_wasRush && !rush && !car.IsPhaseAutopilot)
+                ShowPopup("SAFE EXIT", UiPalette.Cyan, CarWorldPosition() + Vector3.up, 25f, 1.3f);
+            if (!_wasIntercept && intercept)
+                ShowPopup("INTERCEPT", UiPalette.Red, CarWorldPosition() + Vector3.up * 1.4f, 26f, 1.4f);
+            _wasRush = rush;
+            _wasIntercept = intercept;
+        }
+        if (_phaseNameText != null)
+            _phaseNameText.text = intercept ? "INTERCEPT!" : director != null && director.IsWaitingForStraight ? "STRAIGHT EXIT" : rush ? "AUTO DRIVE" : PursuitDirector.PhaseName(phase);
+        if (_phaseStatusIcon != null)
+        {
+            _phaseStatusIcon.sprite = intercept ? RacingArt.Get("hud_police") : RacingArt.Get("icons_nitro");
+            _phaseStatusIcon.gameObject.SetActive((intercept || rush) && _phaseStatusIcon.sprite != null);
+        }
+        Color phaseAccent = intercept ? UiPalette.Red : rush ? UiPalette.Gold : UiPalette.Cyan;
         if (_phaseBarImage != null) _phaseBarImage.color = phaseAccent;
         if (_phaseNameText != null) _phaseNameText.color = phaseAccent;
         if (_phaseLabelText != null) _phaseLabelText.color = rush ? Color.Lerp(UiPalette.Text, UiPalette.Gold, _phaseRushBlend) : UiPalette.Text;
@@ -1707,6 +1928,15 @@ public class GameUi : MonoBehaviour, IGameStateController
         float fuel = car != null ? Mathf.Clamp01(car.fule) : 0f;
         SetBarFill(_fuelBarFill, fuel);
         bool low = fuel <= LowFuelEnterThreshold;
+        if (GameManager.gameState == GameState.Play && !IsPaused && car != null && car.isEngineOn)
+        {
+            if (fuel > LowFuelEnterThreshold + 0.07f) _noticeLowFuel = false;
+            else if (low && !_noticeLowFuel)
+            {
+                _noticeLowFuel = true;
+                ShowPopup("LOW FUEL", UiPalette.Amber, CarWorldPosition() + Vector3.up, 24f, 1.4f);
+            }
+        }
         int labelState = low ? 1 : 0;
         if (labelState != _lastFuelLabelState)
         {
@@ -1735,19 +1965,21 @@ public class GameUi : MonoBehaviour, IGameStateController
         Button help = Ui.Button(_menuRoot, "HelpButton", "?", 76f, 76f, cornerBg, UiPalette.Text, 36f, OpenHowToFromMenu, false, true);
         PlaceTL((RectTransform)help.transform, 16f, -24f, 76f, 76f);
         StyleTileButton(help, "tile_blue", "info", iconOnly: true, iconSize: 42f, border: 24f);
+        ApplyRacingFace(help, "menu_button_dark");
         RegisterMenuSlide(help, -1, 0);
 
         Button settings = Ui.Button(_menuRoot, "SettingsButton", "SETTINGS", 150f, 76f, cornerBg, UiPalette.Text, 16f, OpenSettingsFromMenu, false, true);
         PlaceTR((RectTransform)settings.transform, -16f, -24f, 150f, 76f);
-        StyleTileButton(settings, "tile_blue", "cog", fontSize: 14f, iconSize: 28f, iconLeft: 7f, outline: 0.2f);
+        StyleTileButton(settings, "tile_blue", "race_hud_gear", fontSize: 14f, iconSize: 28f, iconLeft: 7f, outline: 0.2f);
+        ApplyRacingFace(settings, "menu_button_dark");
         RegisterMenuSlide(settings, 1, 0);
 
         RectTransform bestChip = Ui.Card(_menuRoot, "BestChip", new Color(0.055f, 0.07f, 0.13f, 0.85f), UiPalette.Border, 2f);
         // Position below the legacy title, whose bottom is ~27.5% of
         // the viewport height. Relative anchoring avoids overlapping it on
         // taller devices while keeping the central Play clear.
-        SetPlace(bestChip, new Vector2(0.5f, 0.71f), new Vector2(0.5f, 1f), 0f, 0f, 250f, 56f);
-        Image bestTrophy = AddArt(bestChip, "trophy", new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(28f, 1f), new Vector2(34f, 34f));
+        SetPlace(bestChip, new Vector2(0.5f, 0.69f), new Vector2(0.5f, 1f), 0f, 0f, 250f, 56f);
+        Image bestTrophy = AddArt(bestChip, "race_icons_trophy", new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(28f, 1f), new Vector2(34f, 34f));
         TextMeshProUGUI bestLabel = Ui.Text(bestChip, "Label", "BEST", 16f, UiPalette.Gold, TextAlignmentOptions.Left, false, true);
         PlaceTL(bestLabel.rectTransform, bestTrophy != null ? 50f : 20f, -16f, 70f, 24f);
         _bestChipDigits = Ui.Text(bestChip, "Digits", "0", 28f, UiPalette.Text, TextAlignmentOptions.Right, true);
@@ -1758,31 +1990,36 @@ public class GameUi : MonoBehaviour, IGameStateController
         // Play action. All newer destinations remain accessible.
         Button garage = Ui.Button(_menuRoot, "GarageButton", "GARAGE", 204f, 78f, UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 20f, OpenShop, false, true);
         PlaceBL((RectTransform)garage.transform, 16f, 250f, 204f, 78f);
-        StyleTileButton(garage, "tile_green", "hand", fontSize: 20f, iconSize: 34f, iconLeft: 12f);
+        StyleTileButton(garage, "tile_green", "race_icons_garage", fontSize: 20f, iconSize: 34f, iconLeft: 12f);
+        ApplyRacingFace(garage, "menu_button_green", true);
         RegisterMenuSlide(garage, -1, 1);
         RefreshGarageIcon();
 
-        Button shop = Ui.Button(_menuRoot, "ShopButton", "SHOP", 204f, 78f, UiPalette.Button, UiPalette.Text, 20f, OpenShop, false, true);
+        Button shop = Ui.Button(_menuRoot, "ShopButton", "SHOP", 204f, 78f, UiPalette.Button, UiPalette.Text, 20f, OpenCarShop, false, true);
         PlaceBR((RectTransform)shop.transform, -16f, 250f, 204f, 78f);
-        StyleTileButton(shop, "tile_blue", "banknote", fontSize: 20f, iconSize: 36f, iconLeft: 14f);
+        StyleTileButton(shop, "tile_blue", "race_icons_coins", fontSize: 20f, iconSize: 36f, iconLeft: 14f);
+        ApplyRacingFace(shop, "menu_button_blue", true);
         RegisterMenuSlide(shop, 1, 1);
 
         Button missions = Ui.Button(_menuRoot, "MissionsButton", "MISSIONS", 204f, 78f, UiPalette.Button, UiPalette.Text, 18f, OpenMissionsFromMenu, false, true);
         PlaceBL((RectTransform)missions.transform, 16f, 156f, 204f, 78f);
-        StyleTileButton(missions, "tile_blue", "star_gold", fontSize: 18f, iconSize: 32f, iconLeft: 9f);
+        StyleTileButton(missions, "tile_blue", "race_icons_missions", fontSize: 18f, iconSize: 32f, iconLeft: 9f);
+        ApplyRacingFace(missions, "menu_button_blue", true);
         RegisterMenuSlide(missions, -1, 2);
         MakeBadge(missions.transform, out _missionsBadge, out _missionsBadgeText, UiPalette.Red, UiPalette.Text, 22);
 
         Button daily = Ui.Button(_menuRoot, "DailyButton", "DAILY REWARD", 204f, 78f, UiPalette.ButtonPrimary, UiPalette.ButtonTextDark, 17f, OpenDailyFromMenu, false, true);
         PlaceBR((RectTransform)daily.transform, -16f, 156f, 204f, 78f);
-        StyleTileButton(daily, "tile_gold", "gift", darkText: true, fontSize: 17f, iconSize: 34f, iconLeft: 8f);
+        StyleTileButton(daily, "tile_gold", "race_icons_gift", darkText: true, fontSize: 17f, iconSize: 34f, iconLeft: 8f);
+        ApplyRacingFace(daily, "menu_button_amber", true);
         RegisterMenuSlide(daily, 1, 2);
         _dailyButton = daily;
         MakeBadge(daily.transform, out _dailyBadge, out _dailyBadgeText, UiPalette.Red, UiPalette.Text, 26);
 
         Button board = Ui.Button(_menuRoot, "LeaderboardButton", "RANKING", 204f, 68f, UiPalette.Button, UiPalette.Text, 18f, OpenLeaderboardFromMenu, false, true);
         PlaceBL((RectTransform)board.transform, 16f, 70f, 204f, 68f);
-        StyleTileButton(board, "tile_blue", "trophy", fontSize: 18f, iconSize: 32f, iconLeft: 12f);
+        StyleTileButton(board, "tile_blue", "race_icons_trophy", fontSize: 18f, iconSize: 32f, iconLeft: 12f);
+        ApplyRacingFace(board, "menu_button_blue", true);
         RegisterMenuSlide(board, -1, 3);
 
         BuildCentralPlay();
@@ -1811,12 +2048,13 @@ public class GameUi : MonoBehaviour, IGameStateController
             image.sprite = original.sprite;
             image.type = Image.Type.Simple;
             image.preserveAspect = true;
-            image.color = original.color;
+            image.color = new Color(original.color.r, original.color.g, original.color.b, 1f);
             Ui.SetButtonLabel(_menuPlayButton, string.Empty);
         }
         else
         {
-            StyleTileButton(_menuPlayButton, "tile_green", "play", fontSize: 34f, iconSize: 76f, iconLeft: 20f);
+            if (ApplyRacingFace(_menuPlayButton, "menu_play")) Ui.SetButtonLabel(_menuPlayButton, string.Empty);
+            else StyleTileButton(_menuPlayButton, "tile_green", "play", fontSize: 34f, iconSize: 76f, iconLeft: 20f);
         }
         _menuPlayButton.transform.SetAsLastSibling();
     }
@@ -2015,6 +2253,8 @@ public class GameUi : MonoBehaviour, IGameStateController
         Sfx.PlayClick();
         RefreshDailyModal();
         ShowModal(ModalKind.Daily);
+        if (!DailyRewardSystem.ClaimedToday)
+            ShowRewardBanner("popup_reward_ready", "REWARD READY", "+" + DailyRewardSystem.Reward(DailyRewardSystem.ActiveIndex) + " COINS");
     }
 
     // =======================================================================
@@ -2091,7 +2331,7 @@ public class GameUi : MonoBehaviour, IGameStateController
     {
         Vector2 half = _popupLayer.rect.size * 0.5f;
         if (half.x < 1f || half.y < 1f) half = new Vector2(CanvasWidth * 0.5f, CanvasHeight * 0.5f);
-        _popupTravel = new Vector2(Mathf.Max(0f, half.x - 190f), Mathf.Max(0f, half.y - 120f));
+        _popupTravel = new Vector2(Mathf.Max(0f, half.x - 235f), Mathf.Max(0f, half.y - 150f));
     }
 
     private static float EaseOutBack(float u)
@@ -2136,6 +2376,9 @@ public class GameUi : MonoBehaviour, IGameStateController
                 entry.sparkRts[j] = srt;
             }
 
+            entry.art = Ui.AddImage(NewMC(root, "Wordmark", 0f, 0f, 330f, 90f), null, Color.white, false, Image.Type.Simple);
+            entry.art.preserveAspect = true;
+            entry.art.enabled = false;
             entry.shadow = Ui.Text(root, "Shadow", "", 40f, new Color(0f, 0f, 0f, 0.6f), TextAlignmentOptions.Center, true, false, false);
             entry.shadow.rectTransform.anchorMin = entry.shadow.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             entry.shadow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -2177,7 +2420,9 @@ public class GameUi : MonoBehaviour, IGameStateController
             // Eased rise with a gentle sway.
             float riseT = 1f - Mathf.Pow(1f - t, 2.2f);
             float sway = reduce ? 0f : Mathf.Sin(p.age * 5.5f + p.seed) * 12f * t;
-            p.rt.anchoredPosition = p.start + new Vector2(sway, p.rise * riseT);
+            Vector2 pos = p.start + new Vector2(sway, p.rise * riseT);
+            p.rt.anchoredPosition = new Vector2(Mathf.Clamp(pos.x, -_popupTravel.x, _popupTravel.x),
+                Mathf.Clamp(pos.y, -_popupTravel.y, _popupTravel.y));
 
             // Overshoot pop-in, then a subtle breathing scale.
             float scale;
@@ -2186,11 +2431,12 @@ public class GameUi : MonoBehaviour, IGameStateController
             else scale = 1f + 0.035f * Mathf.Sin((p.age - 0.24f) * 9f) * (1f - t);
             p.rt.localScale = new Vector3(scale, scale, 1f);
 
-            float rot = reduce ? 0f : Mathf.Sin(p.age * 11f + p.seed * 1.7f) * 4.5f * (1f - t * 0.65f);
+            float rot = reduce || p.art.enabled ? 0f : Mathf.Sin(p.age * 11f + p.seed * 1.7f) * 4.5f * (1f - t * 0.65f);
             p.rt.localRotation = Quaternion.Euler(0f, 0f, rot);
 
             Color mc = p.mainColor;
             mc.a = alphaMul;
+            p.art.color = new Color(1f, 1f, 1f, alphaMul);
             p.text.color = mc;
             p.shadow.color = new Color(0f, 0f, 0f, 0.6f * alphaMul);
 
@@ -2209,12 +2455,13 @@ public class GameUi : MonoBehaviour, IGameStateController
                 float gs = 1f + (reduce ? 0f : 0.07f * Mathf.Sin(p.age * 8f + p.seed));
                 p.glow.rectTransform.localScale = new Vector3(gs, gs, 1f);
             }
+            if (p.art.enabled) gc.a *= 0.35f;
             p.glow.color = gc;
 
             // Radiating spark burst.
             float sparkLife = Mathf.Min(0.6f, p.life * 0.5f);
             float sparkT = p.age / sparkLife;
-            int sparkCount = reduce ? 3 : PopupSparkCount;
+            int sparkCount = reduce ? 0 : p.art.enabled ? 3 : PopupSparkCount;
             for (int j = 0; j < PopupSparkCount; j++)
             {
                 Image sp = p.sparks[j];
@@ -2266,8 +2513,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
         AddArt(_unlockBannerRoot, "star_gold", new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-168f, -31f), new Vector2(28f, 28f));
         AddArt(_unlockBannerRoot, "star_gold", new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(168f, -31f), new Vector2(28f, 28f));
-        TextMeshProUGUI title = Ui.Text(_unlockBannerRoot, "Title", "NEW CAR UNLOCKED", 22f, UiPalette.Gold, TextAlignmentOptions.Center, false, true);
-        PlaceTC(title.rectTransform, 0f, -16f, 500f, 30f);
+        _unlockBannerTitle = Ui.Text(_unlockBannerRoot, "Title", "NEW CAR UNLOCKED", 22f, UiPalette.Gold, TextAlignmentOptions.Center, false, true);
+        PlaceTC(_unlockBannerTitle.rectTransform, 0f, -16f, 500f, 30f);
+        _unlockBannerArt = Ui.AddImage(NewTC(_unlockBannerRoot, "Wordmark", 0f, -4f, 300f, 52f), null, Color.white, false, Image.Type.Simple);
+        _unlockBannerArt.preserveAspect = true;
         _unlockBannerName = Ui.Text(_unlockBannerRoot, "Name", "", 40f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
         PlaceTC(_unlockBannerName.rectTransform, 0f, -50f, 520f, 52f);
         DisableRaycasts(_unlockBannerRoot.gameObject);
@@ -2285,6 +2534,14 @@ public class GameUi : MonoBehaviour, IGameStateController
         PlaceTC(_phaseBannerTitle.rectTransform, 0f, -12f, 520f, 40f);
         _phaseBannerSub = Ui.Text(_phaseBannerRoot, "Sub", "", 21f, UiPalette.Cyan, TextAlignmentOptions.Center, false, true);
         PlaceTC(_phaseBannerSub.rectTransform, 0f, -54f, 520f, 30f);
+        Sprite levelWordmark = RacingArt.Get("popup_level_up");
+        if (levelWordmark != null)
+        {
+            Image art = Ui.AddImage(NewTC(_phaseBannerRoot, "LevelUpArt", 0f, -2f, 260f, 43f), levelWordmark, Color.white, false, Image.Type.Simple);
+            art.preserveAspect = true;
+            PlaceTC(_phaseBannerTitle.rectTransform, 0f, -44f, 520f, 29f);
+            PlaceTC(_phaseBannerSub.rectTransform, 0f, -74f, 520f, 26f);
+        }
         DisableRaycasts(_phaseBannerRoot.gameObject);
         _phaseBannerRoot.gameObject.SetActive(false);
     }
@@ -2537,7 +2794,7 @@ public class GameUi : MonoBehaviour, IGameStateController
             group.blocksRaycasts = true;
         }
         RectTransform panel = PanelFor(kind);
-        if (panel != null) panel.localScale = Vector3.one * ModalPopStartScale;
+        if (panel != null) panel.localScale = Vector3.one * ModalFit(panel) * ModalPopStartScale;
     }
 
     private void HideModal()
@@ -2549,6 +2806,15 @@ public class GameUi : MonoBehaviour, IGameStateController
         _leaderboardReturn = ModalKind.None;
         _shopReturn = ModalKind.None;
         StopShopAnimations();
+    }
+
+    private float ModalFit(RectTransform panel)
+    {
+        if (panel == null || _safeArea == null) return 1f;
+        Vector2 available = _safeArea.rect.size - new Vector2(24f, 24f);
+        if (available.x <= 0f || available.y <= 0f) return 1f;
+        return Mathf.Clamp(Mathf.Min(available.x / Mathf.Max(1f, panel.rect.width),
+            available.y / Mathf.Max(1f, panel.rect.height)), 0.1f, 1f);
     }
 
     private void UpdateModalAnimation(float udt)
@@ -2566,13 +2832,13 @@ public class GameUi : MonoBehaviour, IGameStateController
             if (panel != null)
             {
                 float scale = JuiceSettings.ReduceMotion ? 1f : Mathf.Lerp(ModalPopStartScale, 1f, ease);
-                panel.localScale = Vector3.one * scale;
+                panel.localScale = Vector3.one * ModalFit(panel) * scale;
             }
         }
         else
         {
             group.alpha = 1f;
-            if (panel != null) panel.localScale = Vector3.one;
+            if (panel != null) panel.localScale = Vector3.one * ModalFit(panel);
         }
     }
 
@@ -2591,7 +2857,7 @@ public class GameUi : MonoBehaviour, IGameStateController
             group.blocksRaycasts = true;
         }
         RectTransform panel = PanelFor(returnTo);
-        if (panel != null) panel.localScale = Vector3.one;
+        if (panel != null) panel.localScale = Vector3.one * ModalFit(panel);
     }
 
     private void HideCurrentModalKeepUnderlying()
@@ -2850,6 +3116,7 @@ public class GameUi : MonoBehaviour, IGameStateController
             GameManager.AddMoney(_resultsBaseReward, true);
             Sfx.PlayUnlock();
             if (!JuiceSettings.ReduceMotion) EmitConfetti(36);
+            if (_activeModal == ModalKind.Results) ShowRewardBanner("popup_ad_reward", "AD REWARD", "+" + _resultsBaseReward + " COINS");
             SetResultsStatus("DOUBLE REWARD  +" + _resultsBaseReward.ToString(CultureInfo.InvariantCulture) + " COINS", UiPalette.Gold);
         }
         else
@@ -2872,9 +3139,22 @@ public class GameUi : MonoBehaviour, IGameStateController
         RunSummary summary = _resultsSummary;
         if (summary == null) return;
 
-        if (_resultRibbonImage.sprite == null || _resultRibbonImage.sprite.name != "ribbon_red")
+        Sprite wordmark = RacingArt.Get(summary.isNewBest ? "popup_new_record" : "popup_run_over");
+        _resultRibbonText.enabled = wordmark == null;
+        _resultRibbonImage.sprite = wordmark != null ? wordmark : UiArt.Get("ribbon_red");
+        if (wordmark != null)
+        {
+            _resultRibbonImage.type = Image.Type.Simple;
+            _resultRibbonImage.preserveAspect = true;
+            _resultRibbonImage.color = Color.white;
+        }
+        else if (_resultRibbonImage.sprite == null || _resultRibbonImage.sprite.name != "ribbon_red")
         {
             // Flat fallback when the ribbon art is unavailable.
+            _resultRibbonImage.sprite = UiSprites.Rounded;
+            _resultRibbonImage.type = Image.Type.Sliced;
+            _resultRibbonImage.preserveAspect = false;
+            _resultRibbonText.rectTransform.Stretch();
             if (summary.isNewBest)
             {
                 _resultRibbonText.text = "NEW PERSONAL BEST!";
@@ -2989,6 +3269,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         AddArt(_pausePanel, "star_gold", new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(132f, -52f), new Vector2(30f, 30f));
         TextMeshProUGUI title = Ui.Text(_pausePanel, "Title", "PAUSED", 42f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
         PlaceTC(title.rectTransform, 0f, -26f, 480f, 56f);
+        AddWordmark(title, "popup_paused");
 
         _pauseSummaryText = Ui.Text(_pausePanel, "Summary", "", 18f, UiPalette.Gold, TextAlignmentOptions.Center, false, true);
         PlaceTC(_pauseSummaryText.rectTransform, 0f, -94f, 520f, 28f);
@@ -3158,10 +3439,10 @@ public class GameUi : MonoBehaviour, IGameStateController
         string[] descriptions =
         {
             "Hold and drag the steering wheel at the bottom of the screen.",
-            "Flick the wheel at speed and hold the slide to charge drift points.",
+            "Slide along the outside of a corner, with the nose angled in, for edge Nitro.",
             "Straighten out and wait for the gold bar to bank. Chain drifts within 3 seconds to climb to x4.",
             "Grab fuel canisters before the tank empties. Refuels award +100 and protect your chain.",
-            "Hitting an obstacle costs 20% RPM and your pending drift. Wrecking ends the run.",
+            "Avoid taxis, potholes and blockers. A hit allows the lead police car to intercept; contact means capture.",
             "Squeeze past road blockers at speed for near-miss bonus points."
         };
         Color[] badgeColors =
@@ -3220,7 +3501,15 @@ public class GameUi : MonoBehaviour, IGameStateController
             PlaceTC(label.rectTransform, 0f, -10f, 184f, 20f);
             TextMeshProUGUI value = Ui.Text(box, "Value", "0", 28f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
             PlaceTC(value.rectTransform, 0f, -34f, 190f, 40f);
-            if (i == 0) _lbSummaryScore = value;
+            if (i == 0)
+            {
+                _lbSummaryScore = value;
+                if (RacingArt.Get("popup_best_score") != null)
+                {
+                    PlaceTC(label.rectTransform, 0f, -3f, 170f, 34f);
+                    AddWordmark(label, "popup_best_score");
+                }
+            }
             else if (i == 1) _lbSummaryDist = value;
             else _lbSummaryRuns = value;
         }
@@ -3329,8 +3618,11 @@ public class GameUi : MonoBehaviour, IGameStateController
     //  Garage / shop modal (portrait, original shop clip driven)
     // =======================================================================
     private static readonly string[] DetailPaths = { "RMP", "Fule", "SteeringWheel", "Speed", "Acceleration" };
-    private static readonly string[] DetailLabels = { "RPM", "FUEL", "STEERING", "SPEED", "ACCEL" };
+    private static readonly string[] DetailLabels = { "RPM", "FUEL USE", "STEERING", "SPEED", "ACCEL" };
     private static readonly string[] DetailGlyphs = { "R", "F", "SW", "SP", "AC" };
+    // These Resources/UiArt files are byte-identical copies of the original
+    // Sprites/UI/CarSelectionPanel artwork; preserve its original colors.
+    private static readonly string[] DetailArt = { "item_gears", "item_fueltank", "item_springs", "item_cooler", "item_turbo" };
     private static readonly Color[] DetailColors =
     {
         UiPalette.Gold, UiPalette.Cyan, UiPalette.Green, UiPalette.Amber, new Color(1f, 0.45f, 0.72f, 1f)
@@ -3340,8 +3632,8 @@ public class GameUi : MonoBehaviour, IGameStateController
     {
         _shopRoot = CreateModalRoot("ShopModal", 680f, 1072f, Vector2.zero, out _shopGroup, out _shopPanel);
 
-        TextMeshProUGUI title = Ui.Text(_shopPanel, "Title", "GARAGE", 34f, UiPalette.Text, TextAlignmentOptions.Left, false, true);
-        PlaceTL(title.rectTransform, 24f, -20f, 220f, 46f);
+        _shopTitle = Ui.Text(_shopPanel, "Title", "GARAGE", 34f, UiPalette.Text, TextAlignmentOptions.Left, false, true);
+        PlaceTL(_shopTitle.rectTransform, 24f, -20f, 220f, 46f);
 
         RectTransform moneyChip = NewTR(_shopPanel, "MoneyChip", -88f, -20f, 190f, 52f);
         Image moneyChipImg = Ui.AddPanel(moneyChip, new Color(0f, 0f, 0f, 0.3f), false, true);
@@ -3357,6 +3649,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         Button close = Ui.Button(_shopPanel, "CloseButton", "X", 56f, 56f, UiPalette.ButtonMuted, UiPalette.Text, 24f, CloseShop, false, true);
         PlaceTR((RectTransform)close.transform, -18f, -18f, 56f, 56f);
         StyleTileButton(close, "tile_grey", null, fontSize: 26f, border: 22f);
+        if (ApplyRacingFace(close, "menu_close")) Ui.SetButtonLabel(close, string.Empty);
 
         // --- Showroom card (preview + name + tagline + price) ----------------
         RectTransform showroom = Ui.Card(_shopPanel, "Showroom", new Color(0f, 0f, 0f, 0.24f), UiPalette.Border, 2f);
@@ -3415,15 +3708,19 @@ public class GameUi : MonoBehaviour, IGameStateController
             PlaceTR(_shopStatValues[i].rectTransform, -86f, -12f, 88f, 36f);
 
             // "Imge" mirrors the original animated node; "Image" is its rotating child.
-            RectTransform iconRoot = Anchor(row, "Imge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(40f, 40f));
+            RectTransform iconRoot = Anchor(row, "Imge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(46f, 46f));
             _shopStatIconRoots[i] = iconRoot;
-            RectTransform iconChild = NewMC(iconRoot, "Image", 0f, 0f, 30f, 30f);
+            RectTransform iconChild = NewMC(iconRoot, "Image", 0f, 0f, 44f, 44f);
             _shopStatIconChildren[i] = iconChild;
-            Image iconImg = Ui.AddImage(iconChild, null, col, false, Image.Type.Simple);
+            Sprite detailSprite = GameManager.instance != null ? GameManager.instance.GetGarageStatIcon(i) : null;
+            if (detailSprite == null) detailSprite = UiArt.Get(DetailArt[i]);
+            Image iconImg = Ui.AddImage(iconChild, detailSprite, Color.white, false, Image.Type.Simple);
+            iconImg.enabled = detailSprite != null;
             iconImg.preserveAspect = true;
             _shopStatIconImages[i] = iconImg;
             TextMeshProUGUI glyph = Ui.Text(iconRoot, "Glyph", DetailGlyphs[i], 15f, col, TextAlignmentOptions.Center, false, true);
             glyph.rectTransform.Stretch();
+            glyph.gameObject.SetActive(detailSprite == null);
             _shopStatIconFallbacks[i] = glyph;
         }
         DisableRaycasts(detailCard.gameObject);
@@ -3434,14 +3731,38 @@ public class GameUi : MonoBehaviour, IGameStateController
         _shopAdIcon = StyleTileButton(_shopAdButton, "tile_gold", "ad", darkText: true, iconSize: 40f, iconLeft: 80f, outline: 0.18f);
         _shopAdLabel = _shopAdButton.GetComponentInChildren<TextMeshProUGUI>();
 
-        // --- Car selector cards (single row of 5) -----------------------------
-        int count = Mathf.Max(1, CarCatalog.KnownCount);
+        // --- Drag-scroll selector: clip cards inside the garage panel and
+        // support all actual vehicle prefabs, not only the five named cars.
+        int count = Mathf.Max(1, GameManager.instance != null && GameManager.instance.CarCount > 0
+            ? GameManager.instance.CarCount : CarCatalog.KnownCount);
         _shopRows = new ShopRow[count];
-        const float cardW = 118f;
-        const float cardGap = 12.5f;
+        const float cardW = 132f;
+        const float cardGap = 10f;
+        RectTransform carousel = NewTL(_shopPanel, "CarCarousel", 59f, -795f, 562f, 146f);
+        _shopCarousel = carousel.gameObject.AddComponent<ScrollRect>();
+        _shopCarousel.horizontal = true;
+        _shopCarousel.vertical = false;
+        _shopCarousel.movementType = ScrollRect.MovementType.Clamped;
+        _shopCarousel.inertia = true;
+        _shopCarousel.decelerationRate = 0.12f;
+        _shopCarousel.scrollSensitivity = 28f;
+        _shopCarouselViewport = Ui.Rect("Viewport", carousel);
+        _shopCarouselViewport.Stretch();
+        Ui.AddPanel(_shopCarouselViewport, new Color(0f, 0f, 0f, 0.02f), true, false);
+        _shopCarouselViewport.gameObject.AddComponent<RectMask2D>();
+        _shopCarouselContent = NewTL(_shopCarouselViewport, "Content", 0f, 0f,
+            Mathf.Max(562f, count * (cardW + cardGap) - cardGap + 12f), 146f);
+        _shopCarousel.viewport = _shopCarouselViewport;
+        _shopCarousel.content = _shopCarouselContent;
+        _shopPrev = Ui.Button(_shopPanel, "PrevCar", "<", 38f, 108f, UiPalette.ButtonMuted, UiPalette.Text, 25f,
+            () => StepShopSelection(-1), false, true);
+        PlaceTL((RectTransform)_shopPrev.transform, 20f, -813f, 38f, 108f);
+        _shopNext = Ui.Button(_shopPanel, "NextCar", ">", 38f, 108f, UiPalette.ButtonMuted, UiPalette.Text, 25f,
+            () => StepShopSelection(1), false, true);
+        PlaceTL((RectTransform)_shopNext.transform, 622f, -813f, 38f, 108f);
         for (int i = 0; i < count; i++)
         {
-            RectTransform card = NewTL(_shopPanel, "CarCard_" + i, 20f + i * (cardW + cardGap), -798f, cardW, 132f);
+            RectTransform card = NewTL(_shopCarouselContent, "CarCard_" + i, 6f + i * (cardW + cardGap), -6f, cardW, 134f);
             Image bg = Ui.AddPanel(card, new Color(1f, 1f, 1f, 0.06f), true, false);
 
             Button button = card.gameObject.AddComponent<Button>();
@@ -3454,15 +3775,15 @@ public class GameUi : MonoBehaviour, IGameStateController
             button.onClick.AddListener(() => SelectShopIndex(captured));
             card.gameObject.AddComponent<UiPressFx>();
 
-            RectTransform spriteRt = NewTC(card, "Sprite", 0f, -13f, 96f, 52f);
+            RectTransform spriteRt = NewTC(card, "Sprite", 0f, -14f, 90f, 64f);
             Image sprite = Ui.AddImage(spriteRt, null, Color.white, false, Image.Type.Simple);
             sprite.preserveAspect = true;
 
             TextMeshProUGUI name = Ui.Text(card, "Name", CarCatalog.ShortName(i), 13f, UiPalette.Text, TextAlignmentOptions.Center, false, true);
-            PlaceTC(name.rectTransform, 0f, -66f, 112f, 20f);
+            PlaceTC(name.rectTransform, 0f, -77f, 120f, 20f);
 
             TextMeshProUGUI status = Ui.Text(card, "Status", "", 11f, UiPalette.Muted, TextAlignmentOptions.Center, false, true);
-            PlaceTC(status.rectTransform, 0f, -85f, 112f, 20f);
+            PlaceTC(status.rectTransform, 0f, -99f, 120f, 20f);
 
             _shopRows[i] = new ShopRow
             {
@@ -3606,7 +3927,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         {
             if (_shopStatIconRoots[i] == null) continue;
             _shopStatIconRoots[i].localScale = Vector3.one;
-            _shopStatIconRoots[i].sizeDelta = new Vector2(40f, 40f);
+            _shopStatIconRoots[i].sizeDelta = new Vector2(46f, 46f);
             if (_shopStatIconChildren[i] != null) _shopStatIconChildren[i].localEulerAngles = Vector3.zero;
         }
     }
@@ -3638,6 +3959,12 @@ public class GameUi : MonoBehaviour, IGameStateController
                 _shopPreviewSpin = Mathf.Repeat(_shopPreviewSpin + udt * 24f, 360f);
             }
             _shopPreviewGlow.rectTransform.localEulerAngles = new Vector3(0f, 0f, _shopPreviewSpin);
+        }
+
+        if (JuiceSettings.ReduceMotion)
+        {
+            StopShopAnimations();
+            return;
         }
 
         float showEnd = _clipDetailShow != null && _clipDetailShow.length > 0.01f ? _clipDetailShow.length : DetailShowDuration;
@@ -3709,13 +4036,13 @@ public class GameUi : MonoBehaviour, IGameStateController
             if (root == null || child == null) continue;
 
             Vector3 s = _proxyImge[i].localScale;
-            float sc = Mathf.Clamp(s.x, 0.05f, 1.4f);
+            float sc = Mathf.Clamp(s.x, 0.20f, 1.15f);
             root.localScale = new Vector3(sc, sc, 1f);
 
             Vector2 sd = _proxyImge[i].sizeDelta;
             float sx = Mathf.Clamp(sd.x / 30f, 0.5f, 1.6f);
             float sy = Mathf.Clamp(sd.y / 30f, 0.5f, 1.6f);
-            root.sizeDelta = new Vector2(40f * sx, 40f * sy);
+            root.sizeDelta = new Vector2(46f * sx, 46f * sy);
 
             child.localEulerAngles = new Vector3(0f, 0f, _proxyIcon[i].localEulerAngles.z);
         }
@@ -3747,7 +4074,7 @@ public class GameUi : MonoBehaviour, IGameStateController
 
             float pulse = (!show && i >= 3) ? 1f + 0.08f * Mathf.Sin(phase * 2f + i) : 1f;
             root.localScale = Vector3.one * (scale * pulse);
-            root.sizeDelta = new Vector2(40f, 40f);
+            root.sizeDelta = new Vector2(46f, 46f);
             child.localEulerAngles = new Vector3(0f, 0f, rot);
         }
     }
@@ -3820,9 +4147,46 @@ public class GameUi : MonoBehaviour, IGameStateController
         _shopAdFeedbackTimer = 0f;
         for (int i = 0; i < _shopStatCurrent.Length; i++) _shopStatCurrent[i] = 0f;
 
+        if (_shopTitle != null) _shopTitle.text = "GARAGE";
         RefreshShopSelection(true);
         RefreshShopAdButton();
         ShowModal(ModalKind.Shop);
+        RevealShopCar(_shopSelectedIndex);
+    }
+
+    private void OpenCarShop()
+    {
+        OpenShop();
+        if (_activeModal != ModalKind.Shop) return;
+        if (_shopTitle != null) _shopTitle.text = "CAR SHOP";
+        for (int i = 0; _shopRows != null && i < _shopRows.Length; i++)
+        {
+            CarData data = GameManager.instance != null ? GameManager.instance.GetCarData(i) : null;
+            if (data != null && !data.IsUnlock) { SelectShopIndex(i); return; }
+        }
+    }
+
+    private void StepShopSelection(int direction)
+    {
+        for (int i = _shopSelectedIndex + direction; _shopRows != null && i >= 0 && i < _shopRows.Length; i += direction)
+        {
+            if (GameManager.instance != null && GameManager.instance.GetCarData(i) != null)
+            { SelectShopIndex(i); return; }
+        }
+    }
+
+    private void RevealShopCar(int index)
+    {
+        if (_shopCarousel == null || _shopCarouselContent == null || _shopCarouselViewport == null ||
+            _shopRows == null || index < 0 || index >= _shopRows.Length || _shopRows[index].root == null) return;
+        Canvas.ForceUpdateCanvases();
+        float view = _shopCarouselViewport.rect.width;
+        float range = Mathf.Max(0f, _shopCarouselContent.rect.width - view);
+        if (range <= 0.01f) { _shopCarousel.horizontalNormalizedPosition = 0f; return; }
+        RectTransform card = _shopRows[index].root;
+        float center = card.anchoredPosition.x + card.rect.width * 0.5f;
+        _shopCarousel.StopMovement();
+        _shopCarousel.horizontalNormalizedPosition = Mathf.Clamp01((center - view * 0.5f) / range);
     }
 
     private void CloseShop()
@@ -3848,6 +4212,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         }
         Sfx.PlayClick();
         RefreshShopSelection(true);
+        RevealShopCar(index);
     }
 
     private void RefreshShopSelection(bool replayDetail)
@@ -3871,35 +4236,44 @@ public class GameUi : MonoBehaviour, IGameStateController
             bool isSelected = i == selected;
             bool picked = i == _shopSelectedIndex;
             string cardTile = picked ? "tile_gold" : (owned ? "tile_blue" : "tile_grey");
-            if (!SetImageTile(row.bg, cardTile, 22f))
+            Sprite frame = RacingArt.Get(picked ? "menu_card_green" : "menu_card_blue");
+            if (frame != null)
+            {
+                row.bg.sprite = frame;
+                row.bg.type = Image.Type.Simple;
+                row.bg.color = !owned && !picked ? new Color(0.67f, 0.72f, 0.78f, 1f) : Color.white;
+            }
+            else if (!SetImageTile(row.bg, cardTile, 22f))
             {
                 row.bg.color = picked ? cardPicked : (owned ? cardOwned : cardIdle);
             }
             row.sprite.sprite = data.CarSprite;
             row.name.text = CarCatalog.ShortName(i);
-            row.name.color = picked ? DarkTileText : LightTileText;
+            row.name.color = frame != null ? Color.white : picked ? DarkTileText : LightTileText;
 
             if (isSelected)
             {
                 row.status.text = "SELECTED";
-                row.status.color = picked ? DarkTileText : UiPalette.Gold;
+                row.status.color = frame != null ? UiPalette.Green : picked ? DarkTileText : UiPalette.Gold;
                 row.sprite.color = Color.white;
             }
             else if (owned)
             {
                 row.status.text = "OWNED";
-                row.status.color = picked ? DarkTileText : new Color(0.86f, 0.96f, 1f, 1f);
+                row.status.color = frame != null ? new Color(0.86f, 0.96f, 1f, 1f) : picked ? DarkTileText : new Color(0.86f, 0.96f, 1f, 1f);
                 row.sprite.color = new Color(1f, 1f, 1f, 0.9f);
             }
             else
             {
                 bool afford = GameManager.money >= data.PriceCoin;
                 row.status.text = data.PriceCoin.ToString(CultureInfo.InvariantCulture) + " COINS";
-                row.status.color = picked ? DarkTileText : (afford ? new Color(1f, 0.9f, 0.55f, 1f) : SoftLightText);
-                row.sprite.color = new Color(0.62f, 0.66f, 0.74f, 0.9f);
+                row.status.color = frame != null ? UiPalette.Gold : picked ? DarkTileText : (afford ? new Color(1f, 0.9f, 0.55f, 1f) : SoftLightText);
+                row.sprite.color = frame != null ? new Color(0.86f, 0.89f, 0.94f, 0.95f) : new Color(0.62f, 0.66f, 0.74f, 0.9f);
             }
         }
 
+        if (_shopPrev != null) _shopPrev.interactable = _shopSelectedIndex > 0;
+        if (_shopNext != null) _shopNext.interactable = _shopSelectedIndex < _shopRows.Length - 1;
         RefreshShopDetail();
         RefreshShopAction();
         RefreshShopMoney();
@@ -3957,7 +4331,7 @@ public class GameUi : MonoBehaviour, IGameStateController
         _shopStatTarget[4] = accel;
 
         SetStatValue(0, Mathf.RoundToInt(rpm * 100f).ToString(CultureInfo.InvariantCulture) + "%");
-        SetStatValue(1, data.FuelConsumption.ToString("0.00", CultureInfo.InvariantCulture));
+        SetStatValue(1, (data.FuelConsumption * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%/s");
         SetStatValue(2, Mathf.RoundToInt(data.RotationMaxSpeed).ToString(CultureInfo.InvariantCulture));
         SetStatValue(3, data.MovementMaxSpeed.ToString("0.0", CultureInfo.InvariantCulture));
         SetStatValue(4, Mathf.RoundToInt(data.MovemetAcceleration).ToString(CultureInfo.InvariantCulture));
@@ -4075,7 +4449,7 @@ public class GameUi : MonoBehaviour, IGameStateController
     private void UpdateShopBars(float udt)
     {
         if (_shopStatFills == null) return;
-        float t = 1f - Mathf.Exp(-ShopBarLerpRate * Mathf.Min(udt, 0.05f));
+        float t = JuiceSettings.ReduceMotion ? 1f : 1f - Mathf.Exp(-ShopBarLerpRate * Mathf.Min(udt, 0.05f));
         for (int i = 0; i < _shopStatFills.Length; i++)
         {
             _shopStatCurrent[i] = Mathf.Lerp(_shopStatCurrent[i], _shopStatTarget[i], t);
@@ -4207,6 +4581,7 @@ public class GameUi : MonoBehaviour, IGameStateController
             GameManager.AddMoney(ShopAdCoinReward, true);
             Sfx.PlayUnlock();
             if (!JuiceSettings.ReduceMotion) EmitConfetti(20);
+            if (_activeModal == ModalKind.Shop) ShowRewardBanner("popup_ad_reward", "AD REWARD", "+" + ShopAdCoinReward + " COINS");
             SetShopAdFeedback("+" + ShopAdCoinReward.ToString(CultureInfo.InvariantCulture) + " COINS ADDED!", true);
         }
         else
@@ -4725,8 +5100,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     private void ClaimMissionClick(int index)
     {
+        int before = GameManager.money;
         if (MissionControler.ClaimMission(index))
         {
+            ShowRewardBanner("popup_reward_claimed", "REWARD CLAIMED", "+" + (GameManager.money - before) + " COINS");
             Sfx.PlayUnlock();
             if (!JuiceSettings.ReduceMotion) EmitConfetti(24);
         }
@@ -4739,8 +5116,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     private void ClaimDailyMissionClick(int index)
     {
+        int before = GameManager.money;
         if (DailyMissionSystem.Claim(index))
         {
+            ShowRewardBanner("popup_reward_claimed", "REWARD CLAIMED", "+" + (GameManager.money - before) + " COINS");
             Sfx.PlayUnlock();
             if (!JuiceSettings.ReduceMotion) EmitConfetti(24);
         }
@@ -4945,8 +5324,10 @@ public class GameUi : MonoBehaviour, IGameStateController
 
     private void ClaimDailyClick()
     {
+        int before = GameManager.money;
         if (DailyRewardSystem.Claim())
         {
+            ShowRewardBanner("popup_reward_claimed", "REWARD CLAIMED", "+" + (GameManager.money - before) + " COINS");
             Sfx.PlayUnlock();
             if (!JuiceSettings.ReduceMotion) EmitConfetti(30);
         }

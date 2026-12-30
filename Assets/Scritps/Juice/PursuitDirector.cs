@@ -44,6 +44,8 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
     private bool _active;
     private int _phaseIndex;
     private float _rushTimer;
+    private bool _rushHandoffPending;
+    private float _interceptTimer;
     private float _potholeWindowTimer;
     private int _potholeHits;
     private float _pressure;
@@ -52,10 +54,12 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
 
     public int Phase => _phaseIndex + 1;
     public int PhaseIndex => _phaseIndex;
-    public bool IsRushActive => _rushTimer > 0f;
-    public bool IsPhaseAutopilot => _rushTimer > 0f || (Car.instance != null && Car.instance.IsPhaseAutopilot);
+    public bool IsRushActive => _rushTimer > 0f || _rushHandoffPending;
+    public bool IsWaitingForStraight => _rushHandoffPending && _rushTimer <= 0f;
+    public bool IsPhaseAutopilot => IsRushActive || (Car.instance != null && Car.instance.IsPhaseAutopilot);
     public int PotholeHeatCount => _potholeHits;
     public float Pressure => _pressure;
+    public bool InterceptActive => _active && _interceptTimer > 0f && !IsPhaseAutopilot && !_catchLocked;
 
     public event Action<int, int> PhaseChanged;
     public event Action<Vector2> PotholeHit;
@@ -151,15 +155,16 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
                 AdvancePhase(car, score);
         }
 
-        if (_rushTimer > 0f)
+        if (_rushTimer > 0f) _rushTimer = Mathf.Max(0f, _rushTimer - dt);
+        // Keep protection and phase presentation active until the Car physics
+        // controller confirms the straight-road handoff.
+        if (_rushHandoffPending && _rushTimer <= 0f && !car.IsPhaseAutopilot)
         {
-            _rushTimer -= dt;
-            if (_rushTimer <= 0f)
-            {
-                _rushTimer = 0f;
-                EndRush(car);
-            }
+            _rushHandoffPending = false;
+            EndRush(car);
         }
+        if (!_rushHandoffPending)
+            _interceptTimer = Mathf.Max(0f, _interceptTimer - dt);
 
         if (_potholeWindowTimer > 0f)
         {
@@ -178,7 +183,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
                 PoliceCenter.instance.SetPursuitPressure(_pressure);
         }
 
-        if (_rushTimer <= 0f)
+        if (!IsRushActive)
         {
             _chaserSyncTimer -= dt;
             if (_chaserSyncTimer <= 0f)
@@ -212,8 +217,15 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
             road.ClearHazardsAhead(carArc - 1f, rushSpeed * RushDuration + 24f);
         }
 
+        // The level-up is a clean escape reward. No old interception is
+        // allowed to surprise the player just as control returns.
+        _interceptTimer = 0f;
+        _potholeHits = 0;
+        _potholeWindowTimer = 0f;
+        PushPressure(0f);
         car.BeginPhaseAutopilot(rushSpeed, RushDuration);
         _rushTimer = RushDuration;
+        _rushHandoffPending = true;
         _chaserSyncTimer = 0f;
 
         if (JuiceFx.instance != null) JuiceFx.instance.PhaseRush(car.transform.position);
@@ -230,6 +242,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
     private void EndRush(Car car)
     {
         _rushTimer = 0f;
+        _rushHandoffPending = false;
         if (CameraManager.instance != null) CameraManager.instance.SetNitroRush(0f);
         if (car == null) car = Car.instance;
         if (car != null) car.EndPhaseAutopilot(RushDecaySeconds);
@@ -242,6 +255,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
     private void CancelRushOnly()
     {
         _rushTimer = 0f;
+        _rushHandoffPending = false;
         if (CameraManager.instance != null) CameraManager.instance.SetNitroRush(0f);
         Car car = Car.instance;
         if (car != null) car.CancelPhaseRush();
@@ -251,16 +265,16 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
     //  Pothole heat & police pressure
     // =======================================================================
     /// <summary>
-    /// Registers a pothole hit. Returns true when this hit is the second one
-    /// inside the short window and the car has been caught by the police.
+    /// Registers a pothole hit. Pursuit escalates; an actual police
+    /// collision is required for capture.
     /// </summary>
-    public bool NotifyPotholeHit(Vector2 hitPoint, Vector2 carPos)
+    public void NotifyPotholeHit(Vector2 hitPoint, Vector2 carPos)
     {
-        if (!_active || GameManager.gameState != GameState.Play) return false;
+        if (!_active || GameManager.gameState != GameState.Play) return;
         Car car = Car.instance;
         ScoreManager score = ScoreManager.instance;
-        if (car == null || score == null || !car.isEngineOn || score.RunFinished) return false;
-        if (_catchLocked || _rushTimer > 0f || car.IsPhaseAutopilot) return false;
+        if (car == null || score == null || !car.isEngineOn || score.RunFinished) return;
+        if (_catchLocked || _rushTimer > 0f || car.IsPhaseAutopilot) return;
 
         if (_potholeWindowTimer <= 0f) _potholeHits = 0;
 
@@ -270,23 +284,35 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
         if (PoliceCenter.instance != null)
             PoliceCenter.instance.OnPotholePressure(_pressure, carPos);
 
+        // A mistake authorizes a real intercept. A second pothole raises
+        // the threat, but only physical police contact can end the run.
+        _interceptTimer = Mathf.Max(_interceptTimer, _potholeHits >= 2 ? 8f : 4.5f);
         if (_potholeHits >= 2)
         {
             _potholeHits = 0;
             _potholeWindowTimer = 0f;
-            _pressure = 0f;
-            _catchLocked = true;
-            if (PoliceCenter.instance != null)
-            {
-                PoliceCenter.instance.SetPursuitPressure(0f);
-                PoliceCenter.instance.OnPotholePressure(0f, carPos);
-            }
-            car.CatchByPolice(hitPoint);
-            return true;
+            PushPressure(1f);
         }
 
         PotholeHit?.Invoke(hitPoint);
-        return false;
+    }
+
+    /// <summary>Traffic/road-blocker contact creates chase pressure, but
+    /// does not count as a pothole in the escalating heat window.</summary>
+    public void NotifyObstacleImpact()
+    {
+        if (!_active || GameManager.gameState != GameState.Play || _catchLocked || IsPhaseAutopilot) return;
+        PushPressure(_pressure + 0.5f);
+        _interceptTimer = Mathf.Max(_interceptTimer, 5f);
+    }
+
+    public bool TryPoliceContact(Car car, Vector2 hitPoint)
+    {
+        if (!InterceptActive || GameManager.gameState != GameState.Play ||
+            car == null || car != Car.instance || !car.isEngineOn || car.IsPhaseAutopilot) return false;
+        _catchLocked = true;
+        car.CatchByPolice(hitPoint);
+        return true;
     }
 
     private void PushPressure(float value)
@@ -309,6 +335,7 @@ public class PursuitDirector : MonoBehaviour, IGameStateController
     {
         _potholeWindowTimer = 0f;
         _potholeHits = 0;
+        _interceptTimer = 0f;
         _catchLocked = false;
         _chaserSyncTimer = 0f;
         PushPressure(0f);

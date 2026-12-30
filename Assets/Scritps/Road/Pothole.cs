@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// One-shot pothole hazard. The first hit in a short window slows the car and
-/// brings the police closer; a second hit lets them catch the player.
+/// authorizes police interception; a second hit raises the pursuit pressure.
 /// </summary>
 public class Pothole : MonoBehaviour
 {
@@ -36,8 +36,7 @@ public class Pothole : MonoBehaviour
 
         Vector2 hitPoint = transform.position;
         Vector2 carPos = car.transform.position;
-        bool caught = director.NotifyPotholeHit(hitPoint, carPos);
-        if (caught) return;
+        director.NotifyPotholeHit(hitPoint, carPos);
 
         car.ApplyPotholeSlow();
         Sfx.PlayPothole();
